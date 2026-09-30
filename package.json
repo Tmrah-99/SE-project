@@ -12,7 +12,11 @@
     "build": "npm run build:server && npm run build:client",
     "build:server": "cd server && npm run build",
     "build:client": "cd client && npm run build",
-    "seed": "cd server && npm run seed"
+    "seed": "cd server && npm run seed",
+    "docker:build": "docker build -t voltix-app .",
+    "docker:run": "docker run -p 5000:5000 -v voltix-data:/app/prisma voltix-app",
+    "docker:compose": "docker compose up --build",
+    "docker:compose:down": "docker compose down"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

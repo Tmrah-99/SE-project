@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  # ── Voltix Backend API Server ──
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: voltix-backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - DATABASE_URL=file:/app/prisma/dev.db
+      - JWT_SECRET=voltix_ultra_secure_jwt_token_secret_key_2026_super_charged
+      - JWT_EXPIRES_IN=7d
+      - CLIENT_URL=http://localhost
+    volumes:
+      - voltix-data:/app/prisma
+    networks:
+      - voltix-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:5000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── Voltix Frontend Web Application ──
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: voltix-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - voltix-net
+
+volumes:
+  voltix-data:
+    name: voltix-data
+    driver: local
+
+networks:
+  voltix-net:
+    name: voltix-net
+    driver: bridge
