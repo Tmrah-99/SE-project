@@ -31,7 +31,7 @@ export const StationCard: React.FC<StationCardProps> = ({
   return (
     <div
       onClick={() => onSelect(station)}
-      className={`group relative rounded-2xl bg-voltix-card border transition-all duration-300 cursor-pointer overflow-hidden p-4 flex flex-col justify-between ${
+      className={`group relative rounded-2xl bg-voltix-card border transition-[border-color,background-color,box-shadow] duration-200 cursor-pointer overflow-hidden p-4 flex flex-col justify-between ${
         isSelected
           ? 'border-voltix-primary shadow-glow-primary bg-voltix-cardHover ring-1 ring-voltix-primary'
           : 'border-voltix-border hover:border-voltix-borderHighlight hover:bg-voltix-cardHover'
@@ -46,14 +46,16 @@ export const StationCard: React.FC<StationCardProps> = ({
               'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=800&q=80'
             }
             alt={station.name}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-80"
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 opacity-80"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-voltix-card via-transparent to-transparent" />
 
           {/* Top Overlays */}
           <div className="absolute top-2.5 left-2.5 flex items-center space-x-1.5">
             <span
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border backdrop-blur-md ${getStatusBadge(
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border bg-black/60 ${getStatusBadge(
                 station.status
               )}`}
             >

@@ -250,7 +250,7 @@ export const HomePage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
         {/* Left Side: Station Cards Feed */}
-        <div className="lg:col-span-5 space-y-4 max-h-[750px] overflow-y-auto pr-2">
+        <div className="lg:col-span-5 space-y-4">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-bold uppercase tracking-wider text-voltix-dim">
               Verified Stations ({stations.length})

@@ -146,7 +146,7 @@ export const StationMap: React.FC<StationMapProps> = ({
       <MapContainer
         center={center}
         zoom={zoom}
-        scrollWheelZoom={true}
+        scrollWheelZoom={false}
         className="w-full h-full z-10"
         style={{ background: '#080C14' }}
       >
@@ -237,6 +237,9 @@ export const StationMap: React.FC<StationMapProps> = ({
           );
         })}
       </MapContainer>
+      <div className="absolute bottom-3 right-3 z-[400] px-2.5 py-1 rounded-full bg-voltix-card/90 border border-voltix-border text-[10px] font-medium text-voltix-dim backdrop-blur-md pointer-events-none">
+        Use + / - buttons to zoom map
+      </div>
     </div>
   );
 };
