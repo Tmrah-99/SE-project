@@ -34,13 +34,15 @@ export const Navbar: React.FC = () => {
     else navigate('/');
   };
 
+  const isDriver = user?.role === 'USER';
+
   const navLinks = [
-    { name: 'Dashboard', path: '/', icon: Gauge },
-    { name: 'Live Map', path: '/explore', icon: MapPin },
-    { name: 'Stations', path: '/stations', icon: ListFilter },
-    { name: 'Trip Planner', path: '/trip-planner', icon: Navigation2 },
-    { name: 'Eco Impact', path: '/eco-impact', icon: Leaf },
-  ];
+    { name: 'Home', path: '/', icon: Gauge, driverOnly: false },
+    { name: 'Live Map', path: '/explore', icon: MapPin, driverOnly: false },
+    { name: 'Stations', path: '/stations', icon: ListFilter, driverOnly: false },
+    { name: 'Trip Planner', path: '/trip-planner', icon: Navigation2, driverOnly: true },
+    { name: 'My Garage', path: '/eco-impact', icon: Leaf, driverOnly: true },
+  ].filter(link => !link.driverOnly || isDriver);
 
   const getRoleBadge = (role?: string) => {
     switch (role) {

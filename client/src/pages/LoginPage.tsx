@@ -15,7 +15,12 @@ export const LoginPage: React.FC = () => {
     setError('');
     try {
       const ok = await login(email, password);
-      if (ok) navigate('/');
+      if (ok) {
+        const currentUser = useAuthStore.getState().user;
+        if (currentUser?.role === 'SUPER_ADMIN') navigate('/super-admin');
+        else if (currentUser?.role === 'ADMIN') navigate('/admin');
+        else navigate('/');
+      }
     } catch (err: any) {
       setError(err.message || 'Login failed');
     }

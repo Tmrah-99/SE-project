@@ -64,8 +64,23 @@ export const App: React.FC = () => {
             <Route path="/" element={<HomePage />} />
             <Route path="/explore" element={<ExplorePage />} />
             <Route path="/stations" element={<StationsListPage />} />
-            <Route path="/trip-planner" element={<TripPlannerPage />} />
-            <Route path="/eco-impact" element={<EcoImpactPage />} />
+            {/* Driver Only Routes */}
+            <Route
+              path="/trip-planner"
+              element={
+                <ProtectedRoute allowedRoles={['USER']}>
+                  <TripPlannerPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/eco-impact"
+              element={
+                <ProtectedRoute allowedRoles={['USER']}>
+                  <EcoImpactPage />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Role Restricted Routes */}
             <Route
