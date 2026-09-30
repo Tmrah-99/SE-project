@@ -1,0 +1,120 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id              String            @id @default(cuid())
+  name            String
+  email           String            @unique
+  password        String
+  role            String            @default("USER") // SUPER_ADMIN | ADMIN | USER
+  avatar          String?
+  carModel        String?
+  carBatteryKwh   Float?            @default(75.0)
+  carRangeKm      Float?            @default(450.0)
+  carConnector    String?           @default("CCS2")
+  isActive        Boolean           @default(true)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  managedStations Station[]         @relation("StationAdmin")
+  sessions        ChargingSession[]
+  reviews         Review[]
+  favorites       Favorite[]
+}
+
+model Station {
+  id          String            @id @default(cuid())
+  name        String
+  description String?
+  address     String
+  city        String
+  country     String            @default("Saudi Arabia")
+  lat         Float
+  lng         Float
+  imageUrl    String?
+  status      String            @default("AVAILABLE") // AVAILABLE | BUSY | OFFLINE | MAINTENANCE
+  operator    String?           @default("Voltix SuperCharge")
+  is24Hours   Boolean           @default(true)
+  parkingFee  String?           @default("Free with charging")
+  amenities   String?           @default("Cafe, WiFi, Restrooms, Lounge")
+  adminId     String?
+  admin       User?             @relation("StationAdmin", fields: [adminId], references: [id], onDelete: SetNull)
+
+  connectors  Connector[]
+  reviews     Review[]
+  favorites   Favorite[]
+  sessions    ChargingSession[]
+
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model Connector {
+  id             String            @id @default(cuid())
+  stationId      String
+  station        Station           @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  type           String            // CCS2 | CHAdeMO | TYPE_2 | TESLA_SUPERCHARGER | GB_T
+  powerKw        Float             // e.g. 350.0, 150.0, 50.0, 22.0
+  pricePerKwh    Float             // e.g. 0.28
+  totalCount     Int               @default(4)
+  availableCount Int               @default(3)
+  status         String            @default("AVAILABLE")
+
+  sessions       ChargingSession[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+}
+
+model ChargingSession {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stationId       String
+  station         Station   @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  connectorId     String
+  connector       Connector @relation(fields: [connectorId], references: [id], onDelete: Cascade)
+  
+  startTime       DateTime  @default(now())
+  endTime         DateTime?
+  status          String    @default("CHARGING") // CHARGING | COMPLETED | CANCELLED
+  startSoc        Float     @default(20.0) // State of charge %
+  currentSoc      Float     @default(20.0)
+  targetSoc       Float     @default(80.0)
+  kwhDelivered    Float     @default(0.0)
+  cost            Float     @default(0.0)
+  co2SavedKg      Float     @default(0.0)
+  chargingPowerKw Float     @default(120.0)
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stationId String
+  station   Station  @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  rating    Int      // 1 to 5
+  comment   String?
+  reply     String?  // Manager reply
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stationId String
+  station   Station  @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, stationId])
+}

@@ -1,0 +1,19 @@
+import { Request } from 'express';
+
+export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'USER';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+}
+
+export interface AuthenticatedRequest extends Request {
+  user?: AuthUser;
+}
+
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
