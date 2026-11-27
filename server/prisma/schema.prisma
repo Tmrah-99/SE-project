@@ -40,9 +40,30 @@ model Station {
   imageUrl    String?
   status      String            @default("AVAILABLE") // AVAILABLE | BUSY | OFFLINE | MAINTENANCE
   operator    String?           @default("Voltix SuperCharge")
+  contactPhone String?
+  contactEmail String?
   is24Hours   Boolean           @default(true)
   parkingFee  String?           @default("Free with charging")
   amenities   String?           @default("Cafe, WiFi, Restrooms, Lounge")
+
+  // Technical specifications
+  powerCapacityKw Float         @default(1000) // Max grid power the site can draw
+  gridConnection  String?       @default("Medium Voltage 11kV")
+
+  // Operating schedule (used when is24Hours = false). "HH:mm" 24h strings.
+  openingTime   String          @default("06:00")
+  closingTime   String          @default("23:00")
+  operatingDays String          @default("MON,TUE,WED,THU,FRI,SAT,SUN")
+
+  // Maintenance mode
+  maintenanceReason String?
+  maintenanceSince  DateTime?
+
+  // Charging session thresholds
+  maxConcurrentSessions  Int?   // null = limited only by plug count
+  maxSessionDurationMins Int    @default(120)
+  maxKwhPerSession       Float  @default(150)
+
   adminId     String?
   admin       User?             @relation("StationAdmin", fields: [adminId], references: [id], onDelete: SetNull)
 
@@ -64,7 +85,7 @@ model Connector {
   pricePerKwh    Float             // e.g. 0.28
   totalCount     Int               @default(4)
   availableCount Int               @default(3)
-  status         String            @default("AVAILABLE")
+  status         String            @default("AVAILABLE") // AVAILABLE | OUT_OF_SERVICE
 
   sessions       ChargingSession[]
   createdAt      DateTime          @default(now())
@@ -87,6 +108,7 @@ model ChargingSession {
   currentSoc      Float     @default(20.0)
   targetSoc       Float     @default(80.0)
   kwhDelivered    Float     @default(0.0)
+  pricePerKwh     Float?    // Tariff locked when the session starts
   cost            Float     @default(0.0)
   co2SavedKg      Float     @default(0.0)
   chargingPowerKw Float     @default(120.0)

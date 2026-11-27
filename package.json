@@ -14,7 +14,7 @@
     "build:client": "cd client && npm run build",
     "seed": "cd server && npm run seed",
     "docker:build": "docker build -t voltix-app .",
-    "docker:run": "docker run -p 5000:5000 -v voltix-data:/app/prisma voltix-app",
+    "docker:run": "docker run -p 5000:5000 -v voltix-data:/app/data voltix-app",
     "docker:compose": "docker compose up --build",
     "docker:compose:down": "docker compose down"
   },

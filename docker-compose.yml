@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ── Voltix Backend API Server ──
   backend:
@@ -13,12 +11,12 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=5000
-      - DATABASE_URL=file:/app/prisma/dev.db
+      - DATABASE_URL=file:/app/data/dev.db
       - JWT_SECRET=voltix_ultra_secure_jwt_token_secret_key_2026_super_charged
       - JWT_EXPIRES_IN=7d
       - CLIENT_URL=http://localhost
     volumes:
-      - voltix-data:/app/prisma
+      - voltix-data:/app/data
     networks:
       - voltix-net
     healthcheck:

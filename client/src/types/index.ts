@@ -54,9 +54,22 @@ export interface Station {
   imageUrl?: string;
   status: 'AVAILABLE' | 'BUSY' | 'OFFLINE' | 'MAINTENANCE';
   operator?: string;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
   is24Hours: boolean;
   parkingFee?: string;
   amenities?: string;
+  powerCapacityKw?: number;
+  gridConnection?: string | null;
+  openingTime?: string;
+  closingTime?: string;
+  operatingDays?: string;
+  maintenanceReason?: string | null;
+  maintenanceSince?: string | null;
+  maxConcurrentSessions?: number | null;
+  maxSessionDurationMins?: number;
+  maxKwhPerSession?: number;
+  isOpenNow?: boolean;
   adminId?: string;
   connectors: Connector[];
   reviews?: Review[];
@@ -125,4 +138,98 @@ export interface TripPlanResult {
     recommendedChargeDurationMins: number;
     chargeToSoc: number;
   }[];
+}
+
+export const WEEK_DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
+export type WeekDay = (typeof WEEK_DAYS)[number];
+
+export interface FieldError {
+  field: string;
+  message: string;
+}
+
+// ---- Station analytics (admin dashboard) ----
+
+export interface DashboardKpis {
+  totalStations: number;
+  activeStations: number;
+  busyStations: number;
+  offlineStations: number;
+  maintenanceStations: number;
+  totalPlugs: number;
+  availablePlugs: number;
+  occupiedPlugs: number;
+  outOfServicePlugs: number;
+  occupancyRate: number;
+  activeSessions: number;
+  totalSessions: number;
+  sessionsToday: number;
+  energyTodayKwh: number;
+  revenueToday: number;
+  totalEnergyKwh: number;
+  totalRevenue: number;
+  totalCo2SavedKg: number;
+}
+
+export interface HourlyBucket {
+  hour: number;
+  sessions: number;
+  energyKwh: number;
+}
+
+export interface StationOccupancy {
+  stationId: string;
+  name: string;
+  status: string;
+  totalPlugs: number;
+  occupiedPlugs: number;
+  availablePlugs: number;
+  outOfServicePlugs: number;
+  occupancyRate: number;
+}
+
+export interface StationPerformance {
+  stationId: string;
+  name: string;
+  city: string;
+  status: string;
+  sessions: number;
+  completedSessions: number;
+  energyKwh: number;
+  revenue: number;
+  avgKwhPerSession: number;
+  avgRevenuePerSession: number;
+  revenueShare: number;
+  avgRating: number | null;
+}
+
+export interface DashboardAlert {
+  id: string;
+  severity: 'critical' | 'warning' | 'info';
+  type: 'OUTAGE' | 'MAINTENANCE' | 'CHARGER_FAULT' | 'FULL_CAPACITY' | 'SESSION_OVERRUN' | 'LOW_RATING';
+  stationId: string;
+  stationName: string;
+  message: string;
+  since?: string;
+}
+
+export interface StationAnalytics {
+  generatedAt: string;
+  kpis: DashboardKpis;
+  hourlyUtilization: { buckets: HourlyBucket[]; peakHour: number | null };
+  occupancy: StationOccupancy[];
+  performance: StationPerformance[];
+  alerts: DashboardAlert[];
+}
+
+export type ReportPeriod = 'daily' | 'weekly' | 'monthly';
+
+export interface PeriodicReport {
+  period: ReportPeriod;
+  from: string;
+  to: string;
+  generatedAt: string;
+  summary: { period: string; sessions: number; energyKwh: number; revenue: number; co2SavedKg: number }[];
+  rows: { period: string; stationId: string; stationName: string; sessions: number; energyKwh: number; revenue: number; co2SavedKg: number }[];
+  totals: { sessions: number; energyKwh: number; revenue: number; co2SavedKg: number };
 }
