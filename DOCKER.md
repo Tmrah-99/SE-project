@@ -43,7 +43,7 @@ docker build -t voltix-app .
 
 ### Run Container:
 ```bash
-docker run -p 5000:5000 -v voltix-data:/app/prisma voltix-app
+docker run -p 5000:5000 -v voltix-data:/app/data voltix-app
 ```
 
 ### Accessing the Platform:
@@ -54,7 +54,7 @@ docker run -p 5000:5000 -v voltix-data:/app/prisma voltix-app
 ## 💾 Database Persistence & Automated Seeding
 
 - **Automatic Initialization**: On first container boot, the entrypoint script automatically synchronizes the Prisma schema (`prisma db push`) and seeds the database with realistic Saudi Arabia and UAE charging stations, connectors, and test accounts.
-- **Volume Mount**: The database is stored at `/app/prisma/dev.db` and is persisted in the Docker volume named `voltix-data`. Your data remains safe even when containers are stopped or rebuilt.
+- **Volume Mount**: The database is stored at `/app/data/dev.db` and is persisted in the Docker volume named `voltix-data`. Your data remains safe even when containers are stopped or rebuilt.
 - **Reset Database**:
   ```bash
   docker compose down -v
@@ -80,7 +80,7 @@ docker run -p 5000:5000 -v voltix-data:/app/prisma voltix-app
 | :--- | :--- | :--- |
 | `NODE_ENV` | `production` | Node environment |
 | `PORT` | `5000` | Server listening port |
-| `DATABASE_URL` | `file:/app/prisma/dev.db` | SQLite database URI |
+| `DATABASE_URL` | `file:/app/data/dev.db` | SQLite database URI |
 | `JWT_SECRET` | *Preconfigured secure string* | Secret key for signing auth tokens |
 | `JWT_EXPIRES_IN`| `7d` | Auth token validity duration |
 | `CLIENT_URL` | `http://localhost` | Allowed CORS origin |
