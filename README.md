@@ -159,7 +159,13 @@ SE-project/
 - `POST /` — Provision new charging hub *(Admin / Super Admin)*
 - `PUT /:id` — Update station specifications *(Admin / Super Admin)*
 - `PATCH /:id/status` — Live status toggle: AVAILABLE, BUSY, OFFLINE, MAINTENANCE *(Admin)*
-- `DELETE /:id` — Decommission station *(Admin / Super Admin)*
+- `DELETE /:id` — Decommission station (blocked while sessions are active) *(Admin / Super Admin)*
+- `PATCH /:id/maintenance` — Maintenance mode toggle `{ enabled, reason }` (Active ⇄ Out of Service) *(Admin)*
+- `PUT /:id/operations` — Operating schedule & session thresholds (hours, days, max concurrent sessions, max duration, max kWh) *(Admin)*
+- `PUT /:id/pricing` — Per-kWh tariffs: `{ flatPricePerKwh }` and/or per-connector prices *(Admin)*
+- `PATCH /:id/connectors/:connectorId/availability` — Charger availability override (`OUT_OF_SERVICE` / free plug count) *(Admin)*
+
+All write endpoints validate input (see `server/src/validation/station.schema.ts`) and return `400` with `errors: [{ field, message }]`.
 
 ### Charging Sessions & Telemetry (`/api/v1/sessions`)
 - `POST /start` — Connect vehicle and begin charging session
@@ -173,10 +179,18 @@ SE-project/
 
 ### Administration Portals
 - `GET /api/v1/admin/dashboard` — Station manager telemetry, occupancy, and revenue
+- `GET /api/v1/admin/analytics` — Live KPIs, peak-hour utilisation, station occupancy, performance summary and outage/incident alerts
+- `GET /api/v1/admin/reports?period=daily|weekly|monthly&format=json|csv` — Periodic report export
 - `GET /api/v1/superadmin/overview` — Platform-wide macro KPIs and energy counters
 - `GET /api/v1/superadmin/users` — User management directory
 - `PATCH /api/v1/superadmin/users/:id/role` — Update role permissions (`USER`, `ADMIN`, `SUPER_ADMIN`)
 - `PATCH /api/v1/superadmin/users/:id/status` — Suspend or activate driver accounts
+
+### Running the backend tests
+```bash
+cd server
+npm test   # vitest — unit tests + API integration tests on a throw-away SQLite DB
+```
 
 ---
 
