@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StationCard } from '../components/station/StationCard';
 import { StationDetailModal } from '../components/station/StationDetailModal';
+import { StationMap } from '../components/map/StationMap';
 import { useChargingStore } from '../store/chargingStore';
+import { useStationRoute } from '../hooks/useStationRoute';
 import api from '../services/api';
 import { Station, Connector } from '../types';
-import { Search, Zap, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 export const StationsListPage: React.FC = () => {
   const { openChargingModal } = useChargingStore();
@@ -13,6 +15,9 @@ export const StationsListPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [city, setCity] = useState('All');
   const [sortBy, setSortBy] = useState('rating');
+  const [selectedStation, setSelectedStation] = useState<Station | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const { route, showRoute, clearRoute, loadingId } = useStationRoute(userLocation, setUserLocation);
 
   const fetchStations = async () => {
     try {
@@ -22,20 +27,24 @@ export const StationsListPage: React.FC = () => {
 
       const res = await api.get('/stations', { params });
       if (res.data.success) {
-        let list = res.data.stations;
-        if (sortBy === 'power') {
-          list.sort((a: any, b: any) => (b.maxPower || 0) - (a.maxPower || 0));
-        } else if (sortBy === 'price') {
-          list.sort((a: any, b: any) => (a.minPrice || 0) - (b.minPrice || 0));
-        } else {
-          list.sort((a: any, b: any) => (b.avgRating || 0) - (a.avgRating || 0));
-        }
-        setStations(list);
+        setStations(res.data.stations);
       }
     } catch (err) {
       console.error(err);
     }
   };
+
+  const displayedStations = useMemo(() => {
+    const list = [...stations];
+    if (sortBy === 'power') {
+      list.sort((a, b) => (b.maxPower || 0) - (a.maxPower || 0));
+    } else if (sortBy === 'price') {
+      list.sort((a, b) => (a.minPrice || 0) - (b.minPrice || 0));
+    } else {
+      list.sort((a, b) => (b.avgRating || 0) - (a.avgRating || 0));
+    }
+    return list;
+  }, [stations, sortBy]);
 
   useEffect(() => {
     fetchStations();
@@ -45,6 +54,33 @@ export const StationsListPage: React.FC = () => {
     setDetailStation(null);
     openChargingModal(station, connector);
   };
+
+  const handleSelectStation = useCallback((station: Station) => {
+    setSelectedStation(station);
+  }, []);
+
+  const handleOpenDetails = useCallback((station: Station) => {
+    setSelectedStation(station);
+    setDetailStation(station);
+  }, []);
+
+  const handleShowRoute = useCallback(
+    (station: Station) => {
+      setSelectedStation(station);
+      void showRoute(station);
+    },
+    [showRoute],
+  );
+
+  const handleQuickCharge = useCallback(
+    (station: Station) => {
+      const defaultConn = station.connectors?.[0];
+      if (!defaultConn) return;
+      setDetailStation(null);
+      openChargingModal(station, defaultConn);
+    },
+    [openChargingModal],
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -107,18 +143,40 @@ export const StationsListPage: React.FC = () => {
         </div>
       </div>
 
+      {(route || loadingId) && (
+        <div className="h-[420px]">
+          <StationMap
+            stations={displayedStations}
+            selectedStation={selectedStation}
+            onSelectStation={handleSelectStation}
+            onOpenDetails={handleOpenDetails}
+            onShowRoute={handleShowRoute}
+            onClearRoute={clearRoute}
+            route={route}
+            routeLoadingId={loadingId}
+            userLocation={userLocation}
+            center={
+              selectedStation
+                ? [selectedStation.lat, selectedStation.lng]
+                : [24.7136, 46.6753]
+            }
+          />
+        </div>
+      )}
+
       {/* Grid of Stations */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {stations.map((st) => (
+        {displayedStations.map((st) => (
           <StationCard
             key={st.id}
             station={st}
-            onSelect={(station) => setDetailStation(station)}
-            onOpenDetails={(station) => setDetailStation(station)}
-            onQuickCharge={(station) => {
-              const defaultConn = station.connectors?.[0];
-              if (defaultConn) handleStartCharging(station, defaultConn);
-            }}
+            isSelected={selectedStation?.id === st.id}
+            onSelect={handleOpenDetails}
+            onOpenDetails={handleOpenDetails}
+            onQuickCharge={handleQuickCharge}
+            onShowRoute={handleShowRoute}
+            routeLoading={loadingId === st.id}
+            routeSummary={route?.stationId === st.id ? route : null}
           />
         ))}
       </div>

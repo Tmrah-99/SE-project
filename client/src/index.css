@@ -68,6 +68,11 @@
   color: #10B981 !important;
 }
 
+.marker-cluster span {
+  color: #0B0F19;
+  font-weight: 700;
+}
+
 /* Custom glow animations */
 @keyframes pulseGlow {
   0%, 100% {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Station } from '../../types';
+import { StationQuickActions } from './StationQuickActions';
 import { Zap, MapPin, Star, Navigation, ArrowUpRight } from 'lucide-react';
 
 interface StationCardProps {
@@ -8,15 +9,21 @@ interface StationCardProps {
   onSelect: (station: Station) => void;
   onOpenDetails: (station: Station) => void;
   onQuickCharge?: (station: Station) => void;
+  onShowRoute?: (station: Station) => void;
+  routeLoading?: boolean;
+  routeSummary?: { distanceKm: number; durationMin: number; fallback: boolean } | null;
 }
 
-export const StationCard: React.FC<StationCardProps> = ({
+export const StationCard: React.FC<StationCardProps> = React.memo(function StationCard({
   station,
   isSelected,
   onSelect,
   onOpenDetails,
   onQuickCharge,
-}) => {
+  onShowRoute,
+  routeLoading = false,
+  routeSummary = null,
+}) {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'AVAILABLE':
@@ -112,6 +119,13 @@ export const StationCard: React.FC<StationCardProps> = ({
         </div>
       </div>
 
+      <StationQuickActions
+        station={station}
+        onShowRoute={onShowRoute}
+        routeLoading={routeLoading}
+        routeSummary={routeSummary}
+      />
+
       {/* Footer Info & Actions */}
       <div className="mt-4 pt-3 border-t border-voltix-border/70 flex items-center justify-between">
         <div className="flex flex-col">
@@ -149,4 +163,4 @@ export const StationCard: React.FC<StationCardProps> = ({
       </div>
     </div>
   );
-};
+});

@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StationMap } from '../components/map/StationMap';
 import { StationCard } from '../components/station/StationCard';
 import { StationDetailModal } from '../components/station/StationDetailModal';
 import { useChargingStore } from '../store/chargingStore';
+import { useStationRoute } from '../hooks/useStationRoute';
 import api from '../services/api';
 import { Station, Connector } from '../types';
-import { Search, Compass, Zap, Filter, MapPin } from 'lucide-react';
+import { Search, Compass } from 'lucide-react';
 
 export const ExplorePage: React.FC = () => {
   const { openChargingModal } = useChargingStore();
@@ -16,6 +17,16 @@ export const ExplorePage: React.FC = () => {
   const [cityFilter, setCityFilter] = useState('All');
   const [connectorType, setConnectorType] = useState('All');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const { route, showRoute, clearRoute, loadingId } = useStationRoute(userLocation, setUserLocation);
+
+  const displayedStations = useMemo(() => {
+    return [...stations].sort((a, b) => {
+      const distanceA = a.distanceKm ?? Number.POSITIVE_INFINITY;
+      const distanceB = b.distanceKm ?? Number.POSITIVE_INFINITY;
+      if (distanceA !== distanceB) return distanceA - distanceB;
+      return a.name.localeCompare(b.name);
+    });
+  }, [stations]);
 
   const fetchStations = async (lat?: number, lng?: number) => {
     try {
@@ -70,6 +81,32 @@ export const ExplorePage: React.FC = () => {
     setDetailStation(null);
     openChargingModal(station, connector);
   };
+
+  const handleSelectStation = useCallback((station: Station) => {
+    setSelectedStation(station);
+  }, []);
+
+  const handleOpenDetails = useCallback((station: Station) => {
+    setDetailStation(station);
+  }, []);
+
+  const handleShowRoute = useCallback(
+    (station: Station) => {
+      setSelectedStation(station);
+      void showRoute(station);
+    },
+    [showRoute],
+  );
+
+  const handleQuickCharge = useCallback(
+    (station: Station) => {
+      const defaultConn = station.connectors?.[0];
+      if (!defaultConn) return;
+      setDetailStation(null);
+      openChargingModal(station, defaultConn);
+    },
+    [openChargingModal],
+  );
 
   return (
     <div className="relative h-[calc(100vh-8rem)] rounded-3xl overflow-hidden border border-voltix-border shadow-2xl bg-voltix-bg flex flex-col md:flex-row">
@@ -129,20 +166,20 @@ export const ExplorePage: React.FC = () => {
         {/* Station Cards List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <div className="text-[11px] font-bold text-voltix-dim uppercase tracking-wider">
-            Charging Locations ({stations.length})
+            Charging Locations ({displayedStations.length})
           </div>
 
-          {stations.map((st) => (
+          {displayedStations.map((st) => (
             <StationCard
               key={st.id}
               station={st}
               isSelected={selectedStation?.id === st.id}
-              onSelect={(station) => setSelectedStation(station)}
-              onOpenDetails={(station) => setDetailStation(station)}
-              onQuickCharge={(station) => {
-                const defaultConn = station.connectors?.[0];
-                if (defaultConn) handleStartCharging(station, defaultConn);
-              }}
+              onSelect={handleSelectStation}
+              onOpenDetails={handleOpenDetails}
+              onQuickCharge={handleQuickCharge}
+              onShowRoute={handleShowRoute}
+              routeLoading={loadingId === st.id}
+              routeSummary={route?.stationId === st.id ? route : null}
             />
           ))}
         </div>
@@ -151,10 +188,14 @@ export const ExplorePage: React.FC = () => {
       {/* Main Interactive Map Canvas */}
       <div className="flex-1 h-full relative">
         <StationMap
-          stations={stations}
+          stations={displayedStations}
           selectedStation={selectedStation}
-          onSelectStation={(station) => setSelectedStation(station)}
-          onOpenDetails={(station) => setDetailStation(station)}
+          onSelectStation={handleSelectStation}
+          onOpenDetails={handleOpenDetails}
+          onShowRoute={handleShowRoute}
+          onClearRoute={clearRoute}
+          route={route}
+          routeLoadingId={loadingId}
           userLocation={userLocation}
           center={selectedStation ? [selectedStation.lat, selectedStation.lng] : [24.7136, 46.6753]}
         />

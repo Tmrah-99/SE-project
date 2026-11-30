@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Zap,
   BatteryCharging,
@@ -18,6 +18,7 @@ import { StationDetailModal } from '../components/station/StationDetailModal';
 import { TripPlannerModal } from '../components/trip/TripPlannerModal';
 import { useAuthStore } from '../store/authStore';
 import { useChargingStore } from '../store/chargingStore';
+import { useStationRoute } from '../hooks/useStationRoute';
 import api from '../services/api';
 import { Station, Connector } from '../types';
 
@@ -33,6 +34,16 @@ export const HomePage: React.FC = () => {
   const [cityFilter, setCityFilter] = useState('All');
   const [fastOnly, setFastOnly] = useState(false);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const { route, showRoute, clearRoute, loadingId } = useStationRoute(userLocation, setUserLocation);
+
+  const displayedStations = useMemo(() => {
+    return [...stations].sort((a, b) => {
+      const distanceA = a.distanceKm ?? Number.POSITIVE_INFINITY;
+      const distanceB = b.distanceKm ?? Number.POSITIVE_INFINITY;
+      if (distanceA !== distanceB) return distanceA - distanceB;
+      return a.name.localeCompare(b.name);
+    });
+  }, [stations]);
 
   // Fetch stations
   const fetchStations = async (lat?: number, lng?: number) => {
@@ -87,6 +98,32 @@ export const HomePage: React.FC = () => {
     setDetailStation(null);
     openChargingModal(station, connector);
   };
+
+  const handleSelectStation = useCallback((station: Station) => {
+    setSelectedStation(station);
+  }, []);
+
+  const handleOpenDetails = useCallback((station: Station) => {
+    setDetailStation(station);
+  }, []);
+
+  const handleShowRoute = useCallback(
+    (station: Station) => {
+      setSelectedStation(station);
+      void showRoute(station);
+    },
+    [showRoute],
+  );
+
+  const handleQuickCharge = useCallback(
+    (station: Station) => {
+      const defaultConn = station.connectors?.[0];
+      if (!defaultConn) return;
+      setDetailStation(null);
+      openChargingModal(station, defaultConn);
+    },
+    [openChargingModal],
+  );
 
   const carSoc = activeSession ? activeSession.currentSoc : 76;
   const carRange = Math.round((carSoc / 100) * (user?.carRangeKm || 495));
@@ -322,7 +359,7 @@ export const HomePage: React.FC = () => {
         <div className="lg:col-span-5 space-y-4">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-bold uppercase tracking-wider text-voltix-dim">
-              Verified Stations ({stations.length})
+              Verified Stations ({displayedStations.length})
             </span>
             <span className="text-xs text-voltix-primary font-semibold">
               Live Network Telemetry
@@ -335,18 +372,18 @@ export const HomePage: React.FC = () => {
                 <div key={n} className="h-44 rounded-2xl bg-voltix-card animate-pulse border border-voltix-border" />
               ))}
             </div>
-          ) : stations.length > 0 ? (
-            stations.map((st) => (
+          ) : displayedStations.length > 0 ? (
+            displayedStations.map((st) => (
               <StationCard
                 key={st.id}
                 station={st}
                 isSelected={selectedStation?.id === st.id}
-                onSelect={(station) => setSelectedStation(station)}
-                onOpenDetails={(station) => setDetailStation(station)}
-                onQuickCharge={(station) => {
-                  const defaultConn = station.connectors?.[0];
-                  if (defaultConn) handleStartCharging(station, defaultConn);
-                }}
+                onSelect={handleSelectStation}
+                onOpenDetails={handleOpenDetails}
+                onQuickCharge={handleQuickCharge}
+                onShowRoute={handleShowRoute}
+                routeLoading={loadingId === st.id}
+                routeSummary={route?.stationId === st.id ? route : null}
               />
             ))
           ) : (
@@ -359,10 +396,14 @@ export const HomePage: React.FC = () => {
         {/* Right Side: Leaflet Dark Interactive Map */}
         <div className="lg:col-span-7 h-[750px] sticky top-24">
           <StationMap
-            stations={stations}
+            stations={displayedStations}
             selectedStation={selectedStation}
-            onSelectStation={(station) => setSelectedStation(station)}
-            onOpenDetails={(station) => setDetailStation(station)}
+            onSelectStation={handleSelectStation}
+            onOpenDetails={handleOpenDetails}
+            onShowRoute={handleShowRoute}
+            onClearRoute={clearRoute}
+            route={route}
+            routeLoadingId={loadingId}
             userLocation={userLocation}
             center={selectedStation ? [selectedStation.lat, selectedStation.lng] : [24.7136, 46.6753]}
           />
