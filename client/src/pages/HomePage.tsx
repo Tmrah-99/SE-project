@@ -128,24 +128,24 @@ export const HomePage: React.FC = () => {
     <div className="relative h-full w-full flex flex-col lg:flex-row overflow-hidden bg-voltix-bg">
       {/* Left Compact Station Side List */}
       <div
-        className={`relative z-20 w-full lg:w-[370px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-voltix-border flex flex-col ${
+        className={`relative z-20 w-full lg:w-[384px] shrink-0 bg-[#F7FAF8] border-b lg:border-b-0 lg:border-r border-[#DCE7E0] flex flex-col ${
           mobileView === 'list' ? 'h-full lg:h-full' : 'shrink-0 lg:h-full'
         }`}
       >
-        <div className="p-4 border-b border-voltix-border space-y-2.5">
+        <div className="p-4 bg-[#F1F8F4] border-b border-[#D7E6DD] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-base font-semibold text-voltix-text tracking-tight">
+            <h1 className="font-display text-[15px] sm:text-[18px] font-bold text-voltix-text tracking-[-0.025em] leading-tight whitespace-nowrap">
               Charging stations
             </h1>
             <div className="flex items-center gap-1.5">
-              <div className="inline-flex lg:hidden rounded-lg bg-voltix-surface p-0.5 border border-voltix-border">
+              <div className="inline-flex lg:hidden rounded-lg bg-[#E4F0EA] p-0.5 border border-[#CBE0D5]">
                 <button
                   type="button"
                   onClick={() => setMobileView('list')}
                   className={`px-2 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
                     mobileView === 'list'
-                      ? 'bg-white text-voltix-text shadow-surface-sm'
-                      : 'text-voltix-muted'
+                      ? 'bg-white text-[#0D7A52] shadow-surface-sm'
+                      : 'text-[#426054]'
                   }`}
                 >
                   <List className="w-3 h-3" />
@@ -156,8 +156,8 @@ export const HomePage: React.FC = () => {
                   onClick={() => setMobileView('map')}
                   className={`px-2 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
                     mobileView === 'map'
-                      ? 'bg-white text-voltix-text shadow-surface-sm'
-                      : 'text-voltix-muted'
+                      ? 'bg-white text-[#0D7A52] shadow-surface-sm'
+                      : 'text-[#426054]'
                   }`}
                 >
                   <MapIcon className="w-3 h-3" />
@@ -167,7 +167,7 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleFindNearest}
-                className="px-2.5 py-1.5 rounded-lg bg-voltix-primarySoft text-voltix-primary hover:bg-[#DCF0E6] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                className="px-2.5 py-1.5 rounded-lg bg-voltix-primary hover:bg-voltix-primaryHover text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-surface-sm"
                 title="Sort by distance from your location"
               >
                 <Compass className="w-3.5 h-3.5" />
@@ -177,13 +177,13 @@ export const HomePage: React.FC = () => {
           </div>
 
           <form onSubmit={handleSearchSubmit} className="relative">
-            <Search className="w-4 h-4 text-voltix-dim absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-[#4A7564] absolute left-3 top-2.5" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search station, street, or city..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text placeholder-voltix-dim focus:outline-none focus:bg-white focus:border-voltix-primary"
+              className="w-full pl-9 pr-3 py-2 rounded-lg bg-white border border-[#D2E2D8] text-xs text-voltix-text placeholder-[#607A70] focus:outline-none focus:border-voltix-primary focus:ring-2 focus:ring-[#0D7A52]/15"
             />
           </form>
 
@@ -192,7 +192,7 @@ export const HomePage: React.FC = () => {
               aria-label="Filter by city"
               value={cityFilter}
               onChange={(e) => setCityFilter(e.target.value)}
-              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text focus:outline-none focus:border-voltix-primary"
+              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-[#D2E2D8] text-xs text-voltix-text focus:outline-none focus:border-voltix-primary"
             >
               <option value="All">All cities</option>
               <option value="Riyadh">Riyadh</option>
@@ -205,7 +205,7 @@ export const HomePage: React.FC = () => {
               aria-label="Filter by connector"
               value={connectorType}
               onChange={(e) => setConnectorType(e.target.value)}
-              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text focus:outline-none focus:border-voltix-primary"
+              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-[#D2E2D8] text-xs text-voltix-text focus:outline-none focus:border-voltix-primary"
             >
               <option value="All">All plugs</option>
               <option value="CCS2">CCS2</option>
@@ -219,39 +219,46 @@ export const HomePage: React.FC = () => {
               onClick={() => setFastOnly((v) => !v)}
               aria-pressed={fastOnly}
               title="150kW+ fast chargers only"
-              className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 shrink-0 transition-colors ${
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
                 fastOnly
                   ? 'bg-voltix-primary text-white border-voltix-primary'
-                  : 'bg-voltix-bg text-voltix-muted border-voltix-border hover:text-voltix-text'
+                  : 'bg-[#E6F4EC] text-[#0A6242] border-[#C1E2D1] hover:bg-[#D9EFE3]'
               }`}
             >
               <Zap className="w-3 h-3" />
-              <span>150kW+</span>
+              <span className="font-display tabular-nums">150kW+</span>
             </button>
           </div>
         </div>
 
         <div
-          className={`flex-1 overflow-y-auto p-3 space-y-2 ${
+          className={`flex-1 overflow-y-auto p-3 space-y-2.5 ${
             mobileView === 'map' ? 'hidden lg:block' : 'block'
           }`}
         >
-          <p className="px-1 text-[11px] font-medium text-voltix-dim tabular-nums">
-            {displayedStations.length} {displayedStations.length === 1 ? 'location' : 'locations'}
+          <p className="px-1 text-[11px] font-medium text-[#446357] flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#0D7A52]" aria-hidden="true" />
+            <span>
+              <span className="font-display font-semibold tabular-nums text-[#1F4A3B]">
+                {displayedStations.length}
+              </span>{' '}
+              {displayedStations.length === 1 ? 'location' : 'locations'}
+            </span>
           </p>
 
           {loading ? (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {[1, 2, 3, 4].map((n) => (
-                <div key={n} className="h-20 rounded-xl bg-voltix-surface animate-pulse" />
+                <div key={n} className="h-24 rounded-xl bg-[#EBF3EE] animate-pulse" />
               ))}
             </div>
           ) : displayedStations.length > 0 ? (
-            displayedStations.map((st) => (
+            displayedStations.map((st, idx) => (
               <StationCard
                 key={st.id}
                 station={st}
                 variant="compact"
+                enterIndex={idx}
                 isSelected={selectedStation?.id === st.id}
                 onSelect={handleSelectStation}
                 onOpenDetails={handleOpenDetails}

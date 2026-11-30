@@ -19,17 +19,23 @@ colors:
   danger-red: "#B91C1C"
 typography:
   headline:
-    fontFamily: "Public Sans, system-ui, sans-serif"
+    fontFamily: "Sora, Public Sans, system-ui, sans-serif"
     fontSize: "1.5rem"
-    fontWeight: 600
+    fontWeight: 700
     lineHeight: 1.25
-    letterSpacing: "-0.02em"
+    letterSpacing: "-0.025em"
   title:
-    fontFamily: "Public Sans, system-ui, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 600
+    fontFamily: "Sora, Public Sans, system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 700
     lineHeight: 1.35
-    letterSpacing: "-0.01em"
+    letterSpacing: "-0.02em"
+  numeral:
+    fontFamily: "Sora, Public Sans, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.015em"
   body:
     fontFamily: "Public Sans, system-ui, sans-serif"
     fontSize: "0.875rem"
@@ -113,19 +119,25 @@ A restrained daylight palette built from warm-tinted neutrals, one deep forest-e
 - **Danger Red** (`#B91C1C` on `#FEE2E2`): Offline/closed/out-of-service states, destructive buttons, and critical alerts.
 
 ### Named Rules
-**The State-Only Color Rule.** Color outside the neutral ramp is earned only by a primary action or a live operational state (Available, Busy, Maintenance/Offline, Route). Never use colored backgrounds or gradients as decoration.
+**The Purposeful Color & Selection Rule (formerly State-Only Color Rule).** Color outside the neutral ramp is earned by primary actions, active navigation and card selection (soft emerald tint `#E3F3EC` / `#EAF6F0`), primary power hierarchy (`kW` readouts), and live operational or plug-availability states (green/amber/red segmented battery bars, Available, Busy, Maintenance/Offline, Route). Soft botanical-tinted neutrals (`#F2F6F3`, `#F4F9F6`) are permitted to ground navigation and filter headers cohesively with `#0D7A52`. Never use neon glows, gradient text, or unmotivated decorative rainbow accents.
 
 ## Typography
 
-**Body & UI Font:** Public Sans (fallback: `system-ui, -apple-system, BlinkMacSystemFont, sans-serif`)
+**Display & Live Numerals Font (`font-display`):** Sora (`500`, `600`, `700`; fallback: `Public Sans, system-ui, sans-serif`)
+**Body & UI Font (`font-sans`):** Public Sans (`400`, `500`, `600`, `700`; fallback: `system-ui, -apple-system, BlinkMacSystemFont, sans-serif`)
 
-**Character:** Public Sans is an open, neutral infrastructure sans-serif built for signage and high-density digital interfaces, keeping station names, pricing, and operational tables crisp at small sizes.
+**Character:** Sora brings crisp, wide-aperture geometric instrument precision to headings, station titles, brand wordmark, and live numeric readouts (`kW`, free plug ratios, pricing, distance, SOC %), while Public Sans keeps addresses, filter controls, navigation labels, and descriptions calm and effortless to scan.
 
 ### Hierarchy
-- **Headline** (`600`, `1.5rem`, `1.25` line-height, `-0.02em` tracking): Page titles (one per screen, no eyebrow kicker above).
-- **Title** (`600`, `1rem`, `1.35` line-height): Section headings, modal/drawer headers, and primary card titles.
-- **Body** (`400`, `0.875rem`, `1.5` line-height): Descriptions, reviews, and helper text.
-- **Label / Compact Data** (`500`, `0.75rem`, `1.4` line-height): Table cells, form labels, navigation links, and status badges.
+- **Headline** (`Sora 700`, `1.125rem–1.5rem`, `1.25` line-height, `-0.025em` tracking, `text-wrap: balance`): Page titles and brand wordmark.
+- **Station Card Hierarchy (strict visual order):**
+  1. **Station Name** (`Sora 700`, `15px` compact / `16px` grid, `-0.02em`, `#11181C`)
+  2. **Max Power (`kW`)** (`Sora 700`, `14px` compact / `15px` grid, `tabular-nums`, `#095C3D`)
+  3. **Free Plugs** (5-segment green/amber/red battery meter + `Sora 600`, `12px`, `tabular-nums`)
+  4. **Price (`/kWh`)** (`Sora 500`, `11.5px–12px`, `tabular-nums`, `#4B6057`)
+  5. **Address** (`Public Sans 400`, `11px–11.5px`, `#64727A` / `#3C6657` on selected tint)
+- **Body** (`Public Sans 400`, `0.875rem`, `1.5` line-height, `text-wrap: pretty`): Descriptions, reviews, and helper text.
+- **Label / Compact UI** (`Public Sans 500`, `0.75rem`, `1.4` line-height): Table headers, form labels, navigation links, and status badges.
 
 ### Named Rules
 **The Tabular Data Rule.** Every dynamic figure (kW, kWh, SOC %, distance, price, revenue, counts, timestamps) uses `font-variant-numeric: tabular-nums` so live updates never jitter.
@@ -162,14 +174,15 @@ Consistent, calm radii across the system: small pills/badges (`6px`), buttons an
 - **Destructive:** `#B91C1C` background, `#FFFFFF` text (or soft `#FEE2E2` pill for icon actions).
 
 ### Station Compact Row & Inspector Drawer
-- Compact map-list rows show only status dot, station name, address, max kW, min price/kWh, free plugs, and distance.
+- Compact map-list rows lead with the station's max `kW` power as the boldest, largest figure, paired with status dot/badge, station name, address, min price/kWh, distance, and a 5-segment battery-style plug availability bar colored green, amber, or red alongside `{free}/{total} free`.
+- Selected station cards carry a soft emerald tint (`#EAF6F0`) with `#0D7A52` border and emerald-derived secondary text.
 - Clicking any row opens the `512px` right-hand slide-over inspector drawer containing Route/Maps/Share actions, charger Plug In controls, site details, and reviews.
 
 ### Inputs & Selects
-- **Style:** `#F7F8F6` background at rest transitioning to `#FFFFFF` on focus, `1px solid #E4E7E2`, `8px` radius, `#0D7A52` focus border and `2px` focus-visible ring.
+- **Style:** `#F7F8F6` or `#FFFFFF` background transitioning cleanly on focus, `1px` hairline border, `8px` radius, `#0D7A52` focus border and `2px` focus-visible ring.
 
 ### Navigation
-- Left vertical rail (`240px`) on `#EFF2EE` with `13px` links, active item lifted to `#FFFFFF` with `1px` border and `#0D7A52` text/icon; active charging pill, demo persona switcher, and sign-out pinned at the rail footer.
+- Left vertical rail (`240px`) on soft sage-stone (`#F2F6F3`) with `13px` links; the active item uses a soft green tint (`#E3F3EC`) with a `#B7DFCE` border and deep forest `#095C3D` text and `#0D7A52` icon; active charging pill, demo persona switcher, and sign-out stay pinned at the rail footer.
 
 ## Do's and Don'ts
 

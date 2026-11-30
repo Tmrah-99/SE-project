@@ -29,6 +29,7 @@ export default {
       },
       fontFamily: {
         sans: ['"Public Sans"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        display: ['"Sora"', '"Public Sans"', 'system-ui', '-apple-system', 'sans-serif'],
       },
       boxShadow: {
         'surface-sm': '0 1px 2px rgba(17, 24, 28, 0.05)',

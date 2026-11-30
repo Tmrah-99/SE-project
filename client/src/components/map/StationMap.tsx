@@ -61,38 +61,78 @@ const MapController: React.FC<{
   return null;
 };
 
-const createCustomMarker = (status: string, isSelected: boolean) => {
-  let stroke = '#0D7A52';
-  let fill = isSelected ? '#0D7A52' : '#FFFFFF';
-  let iconFill = isSelected ? '#FFFFFF' : '#0D7A52';
+const createCustomMarker = (
+  status: string,
+  freePlugs: number,
+  isSelected: boolean,
+  isOpenNow?: boolean,
+) => {
+  const unavailable = status === 'OFFLINE' || status === 'MAINTENANCE' || isOpenNow === false;
+  let fill = isSelected ? '#095C3D' : '#0D7A52';
+  let halo = 'rgba(13, 122, 82, 0.24)';
 
-  if (status === 'BUSY') {
-    stroke = '#9A4A06';
-    fill = isSelected ? '#9A4A06' : '#FFFFFF';
-    iconFill = isSelected ? '#FFFFFF' : '#9A4A06';
-  } else if (status === 'OFFLINE' || status === 'MAINTENANCE') {
-    stroke = '#B91C1C';
-    fill = isSelected ? '#B91C1C' : '#FFFFFF';
-    iconFill = isSelected ? '#FFFFFF' : '#B91C1C';
+  if (unavailable || freePlugs <= 0) {
+    fill = isSelected ? '#B91C1C' : '#DC2626';
+    halo = 'rgba(185, 28, 28, 0.24)';
+  } else if (status === 'BUSY') {
+    fill = isSelected ? '#B45309' : '#D97706';
+    halo = 'rgba(180, 83, 9, 0.24)';
   }
 
-  const size = isSelected ? 38 : 32;
+  const width = isSelected ? 48 : 36;
+  const height = isSelected ? 60 : 45;
+  const countLabel = unavailable ? '0' : String(freePlugs);
+  const subLabel = unavailable ? 'closed' : 'free';
 
   const html = `
     <div style="
-      width: ${size}px;
-      height: ${size}px;
-      border-radius: 50%;
-      background: ${fill};
-      border: 2.5px solid ${stroke};
+      position: relative;
+      width: ${width}px;
+      height: ${height}px;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
-      box-shadow: 0 3px 10px rgba(17, 24, 28, 0.22);
-      transition: transform 0.15s ease;
+      filter: drop-shadow(0 ${isSelected ? 6 : 3}px ${isSelected ? 10 : 6}px rgba(17, 24, 28, ${isSelected ? 0.28 : 0.2}));
+      transition: transform 0.16s ease;
     ">
-      <svg xmlns="http://www.w3.org/2000/svg" width="${size - 16}" height="${size - 16}" viewBox="0 0 24 24" fill="${iconFill}" stroke="${iconFill}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+      <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 44 56" fill="none" style="overflow: visible;" aria-hidden="true">
+        ${
+          isSelected
+            ? `<circle cx="22" cy="21" r="19" fill="${fill}" class="solis-pin-pulse" />
+               <circle cx="22" cy="21" r="20.5" fill="${halo}" />`
+            : ''
+        }
+        <path
+          d="M22 3C12.06 3 4 11.06 4 21C4 33.4 18.8 48.2 21.1 51.9C21.52 52.58 22.48 52.58 22.9 51.9C25.2 48.2 40 33.4 40 21C40 11.06 31.94 3 22 3Z"
+          fill="${fill}"
+          stroke="#FFFFFF"
+          stroke-width="${isSelected ? 3 : 2.6}"
+          stroke-linejoin="round"
+        />
+        <text
+          x="22"
+          y="${isSelected ? 22 : 25}"
+          text-anchor="middle"
+          fill="#FFFFFF"
+          font-family="'Sora', 'Public Sans', system-ui, sans-serif"
+          font-size="${countLabel.length > 1 ? (isSelected ? 15 : 14.5) : (isSelected ? 17 : 16)}"
+          font-weight="700"
+          style="font-variant-numeric: tabular-nums;"
+        >${countLabel}</text>
+        ${
+          isSelected
+            ? `<text
+                x="22"
+                y="32.5"
+                text-anchor="middle"
+                fill="rgba(255,255,255,0.88)"
+                font-family="'Public Sans', system-ui, sans-serif"
+                font-size="7.5"
+                font-weight="600"
+                letter-spacing="0.02em"
+              >${subLabel}</text>`
+            : ''
+        }
       </svg>
     </div>
   `;
@@ -100,19 +140,24 @@ const createCustomMarker = (status: string, isSelected: boolean) => {
   return L.divIcon({
     html,
     className: 'custom-ev-marker',
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
+    iconSize: [width, height],
+    iconAnchor: [width / 2, height - 2],
+    popupAnchor: [0, -(height - 6)],
   });
 };
 
 const markerIconCache = new Map<string, L.DivIcon>();
 
-function getMarkerIcon(status: string, isSelected: boolean): L.DivIcon {
-  const key = `${status}:${isSelected ? '1' : '0'}`;
+function getMarkerIcon(
+  status: string,
+  freePlugs: number,
+  isSelected: boolean,
+  isOpenNow?: boolean,
+): L.DivIcon {
+  const key = `${status}:${isOpenNow === false ? '0' : '1'}:${freePlugs}:${isSelected ? '1' : '0'}`;
   const cached = markerIconCache.get(key);
   if (cached) return cached;
-  const icon = createCustomMarker(status, isSelected);
+  const icon = createCustomMarker(status, freePlugs, isSelected, isOpenNow);
   markerIconCache.set(key, icon);
   return icon;
 }
@@ -162,7 +207,17 @@ const StationMarker = React.memo(function StationMarker({
   routeLoading,
   routeSummary,
 }: StationMarkerProps) {
-  const icon = useMemo(() => getMarkerIcon(station.status, isSelected), [station.status, isSelected]);
+  const freePlugs = useMemo(
+    () =>
+      station.connectors
+        ?.filter((c) => c.status !== 'OUT_OF_SERVICE')
+        .reduce((sum, c) => sum + c.availableCount, 0) ?? 0,
+    [station.connectors],
+  );
+  const icon = useMemo(
+    () => getMarkerIcon(station.status, freePlugs, isSelected, station.isOpenNow),
+    [station.status, freePlugs, isSelected, station.isOpenNow],
+  );
   const eventHandlers = useMemo(
     () => ({
       click: () => onSelectStation(station),
