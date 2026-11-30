@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ShieldCheck,
   Users,
   Building2,
   Zap,
@@ -23,6 +22,9 @@ import { ActivityLogEntry, SystemSettings } from '../types';
 
 type Tab = 'users' | 'audit' | 'settings';
 
+const inputCls =
+  'w-full px-3 py-2 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text focus:outline-none focus:bg-white focus:border-voltix-primary';
+
 export const SuperAdminPage: React.FC = () => {
   const { user: currentUser } = useAuthStore();
   const [tab, setTab] = useState<Tab>('users');
@@ -33,21 +35,19 @@ export const SuperAdminPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
-  // Filters
   const [userSearch, setUserSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [logSearch, setLogSearch] = useState('');
   const [logEntityFilter, setLogEntityFilter] = useState('ALL');
 
-  // Create account modal
   const [createOpen, setCreateOpen] = useState(false);
   const [newUser, setNewUser] = useState({ name: '', email: '', password: '', role: 'ADMIN' });
 
-  // Reset password modal
-  const [resetTarget, setResetTarget] = useState<{ id: string; email: string; name: string } | null>(null);
+  const [resetTarget, setResetTarget] = useState<{ id: string; email: string; name: string } | null>(
+    null
+  );
   const [resetPassword, setResetPassword] = useState('');
 
-  // Saving state
   const [saving, setSaving] = useState(false);
 
   const fetchAll = async () => {
@@ -56,7 +56,9 @@ export const SuperAdminPage: React.FC = () => {
       const [resOverview, resUsers, resLogs, resSettings] = await Promise.all([
         api.get('/superadmin/overview'),
         api.get('/superadmin/users', { params: { role: roleFilter, q: userSearch || undefined } }),
-        api.get('/superadmin/activity-log', { params: { entityType: logEntityFilter, q: logSearch || undefined, limit: 60 } }),
+        api.get('/superadmin/activity-log', {
+          params: { entityType: logEntityFilter, q: logSearch || undefined, limit: 60 },
+        }),
         api.get('/superadmin/settings'),
       ]);
 
@@ -181,120 +183,135 @@ export const SuperAdminPage: React.FC = () => {
     }
   };
 
-  const TabBtn: React.FC<{ id: Tab; icon: React.ReactNode; label: string; count?: number }> = ({ id, icon, label, count }) => (
+  const TabBtn: React.FC<{ id: Tab; icon: React.ReactNode; label: string; count?: number }> = ({
+    id,
+    icon,
+    label,
+    count,
+  }) => (
     <button
+      type="button"
       onClick={() => setTab(id)}
-      className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+      className={`px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors ${
         tab === id
-          ? 'bg-purple-600/20 text-purple-300 border border-purple-500/40'
-          : 'text-voltix-dim hover:text-white border border-transparent'
+          ? 'bg-white text-voltix-text font-semibold border border-voltix-border shadow-surface-sm'
+          : 'text-voltix-muted hover:text-voltix-text border border-transparent'
       }`}
     >
       {icon}
       <span>{label}</span>
       {count !== undefined && (
-        <span className="px-1.5 rounded-md bg-voltix-bg text-[10px] text-voltix-muted">{count}</span>
+        <span className="px-1.5 py-0.5 rounded bg-voltix-surface text-[11px] text-voltix-dim tabular-nums">
+          {count}
+        </span>
       )}
     </button>
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 text-xs font-bold mb-2">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Voltix Global Master Console</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            Platform-Wide Governance & System Control
+          <h1 className="text-2xl font-semibold text-voltix-text tracking-tight">
+            Platform control
           </h1>
-          <p className="text-xs text-voltix-dim">
-            Manage accounts, security policies, admin audit trails, and global platform settings
+          <p className="text-sm text-voltix-muted mt-1">
+            Accounts, access policies, audit activity log, and global settings.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => setCreateOpen(true)}
-          className="px-5 py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold uppercase tracking-wider shadow-lg shadow-purple-900/40 transition-all flex items-center space-x-2 shrink-0"
+          className="px-4 py-2.5 rounded-lg bg-voltix-primary hover:bg-voltix-primaryHover text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors"
         >
           <Plus className="w-4 h-4" />
-          <span>Create Account</span>
+          <span>Create account</span>
         </button>
       </div>
 
-      {/* MACRO METRICS CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-6 rounded-3xl bg-voltix-card border border-voltix-border space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-voltix-dim uppercase">Total Accounts</span>
-            <Users className="w-4 h-4 text-purple-400" />
+      {/* Compact Metric Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+        <div className="p-4 rounded-xl bg-white border border-voltix-border">
+          <div className="flex items-center justify-between text-xs text-voltix-dim">
+            <span>Accounts</span>
+            <Users className="w-4 h-4 text-voltix-primary" />
           </div>
-          <p className="text-3xl font-black text-white">{overview?.stats?.totalUsers ?? users.length}</p>
-          <p className="text-[11px] text-voltix-dim">{overview?.stats?.totalAdmins ?? 0} station managers appointed</p>
+          <p className="text-2xl font-semibold text-voltix-text mt-1">
+            {overview?.stats?.totalUsers ?? users.length}
+          </p>
+          <p className="text-[11px] text-voltix-dim">{overview?.stats?.totalAdmins ?? 0} station admins</p>
         </div>
 
-        <div className="p-6 rounded-3xl bg-voltix-card border border-voltix-border space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-voltix-dim uppercase">Network Stations</span>
-            <Building2 className="w-4 h-4 text-blue-400" />
+        <div className="p-4 rounded-xl bg-white border border-voltix-border">
+          <div className="flex items-center justify-between text-xs text-voltix-dim">
+            <span>Stations</span>
+            <Building2 className="w-4 h-4 text-voltix-primary" />
           </div>
-          <p className="text-3xl font-black text-white">{overview?.stats?.totalStations ?? 0}</p>
-          <p className="text-[11px] text-emerald-400 font-semibold">{overview?.stats?.activeStations ?? 0} operational hubs</p>
+          <p className="text-2xl font-semibold text-voltix-text mt-1">
+            {overview?.stats?.totalStations ?? 0}
+          </p>
+          <p className="text-[11px] text-voltix-primary font-medium">
+            {overview?.stats?.activeStations ?? 0} operational
+          </p>
         </div>
 
-        <div className="p-6 rounded-3xl bg-voltix-card border border-voltix-border space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-voltix-dim uppercase">Platform Revenue</span>
-            <DollarSign className="w-4 h-4 text-emerald-400" />
+        <div className="p-4 rounded-xl bg-white border border-voltix-border">
+          <div className="flex items-center justify-between text-xs text-voltix-dim">
+            <span>Platform revenue</span>
+            <DollarSign className="w-4 h-4 text-voltix-primary" />
           </div>
-          <p className="text-3xl font-black text-emerald-400">
+          <p className="text-2xl font-semibold text-voltix-text mt-1">
             ${(overview?.stats?.totalRevenueUsd ?? 0).toFixed(2)}
           </p>
-          <p className="text-[11px] text-voltix-dim">{overview?.stats?.totalSessions ?? 0} billable sessions</p>
+          <p className="text-[11px] text-voltix-dim">
+            {overview?.stats?.totalSessions ?? 0} billable sessions
+          </p>
         </div>
 
-        <div className="p-6 rounded-3xl bg-voltix-card border border-voltix-border space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-voltix-dim uppercase">Energy Dispensed</span>
+        <div className="p-4 rounded-xl bg-white border border-voltix-border">
+          <div className="flex items-center justify-between text-xs text-voltix-dim">
+            <span>Energy dispensed</span>
             <Zap className="w-4 h-4 text-voltix-primary" />
           </div>
-          <p className="text-3xl font-black text-voltix-primary">
-            {overview?.stats?.totalEnergyMwh ?? 0} <span className="text-sm font-normal text-voltix-dim">MWh</span>
+          <p className="text-2xl font-semibold text-voltix-text mt-1">
+            {overview?.stats?.totalEnergyMwh ?? 0}{' '}
+            <span className="text-xs font-normal text-voltix-dim">MWh</span>
           </p>
-          <p className="text-[11px] text-voltix-dim">+{overview?.stats?.totalCo2OffsetTonnes ?? 0} tonnes CO₂ prevented</p>
+          <p className="text-[11px] text-voltix-dim">
+            +{overview?.stats?.totalCo2OffsetTonnes ?? 0} t CO₂ avoided
+          </p>
         </div>
       </div>
 
       {notice && (
         <div
-          className={`p-3 rounded-2xl border text-xs flex items-center gap-2 ${
+          className={`px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 ${
             notice.kind === 'ok'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-voltix-primarySoft text-voltix-primary'
+              : 'bg-[#FEE2E2] text-voltix-danger'
           }`}
         >
-          {notice.kind === 'ok' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+          {notice.kind === 'ok' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          )}
           <span>{notice.text}</span>
         </div>
       )}
 
-      {/* TABS */}
-      <nav className="flex flex-wrap gap-2">
-        <TabBtn id="users" icon={<Users className="w-3.5 h-3.5" />} label="Users & Roles" count={users.length} />
-        <TabBtn id="audit" icon={<ClipboardList className="w-3.5 h-3.5" />} label="Activity Log" count={logs.length} />
-        <TabBtn id="settings" icon={<Settings className="w-3.5 h-3.5" />} label="System Settings" />
+      <nav className="flex flex-wrap gap-1 p-1 rounded-xl bg-voltix-surface border border-voltix-border w-fit">
+        <TabBtn id="users" icon={<Users className="w-3.5 h-3.5" />} label="Users & roles" count={users.length} />
+        <TabBtn id="audit" icon={<ClipboardList className="w-3.5 h-3.5" />} label="Activity log" count={logs.length} />
+        <TabBtn id="settings" icon={<Settings className="w-3.5 h-3.5" />} label="System settings" />
       </nav>
 
-      {/* TAB 1: USER MANAGEMENT */}
+      {/* TAB 1: USERS */}
       {tab === 'users' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-voltix-card border border-voltix-border space-y-4">
+        <div className="p-6 rounded-2xl bg-white border border-voltix-border space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-white">User Accounts & Access Control</h2>
-              <p className="text-xs text-voltix-dim">Promote admins, suspend accounts, unlock lockouts, or reset passwords</p>
-            </div>
+            <h2 className="text-base font-semibold text-voltix-text">User directory</h2>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-voltix-dim absolute left-3 top-2.5" />
@@ -303,15 +320,15 @@ export const SuperAdminPage: React.FC = () => {
                   onChange={(e) => setUserSearch(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && fetchAll()}
                   placeholder="Search name or email..."
-                  className="pl-8 pr-3 py-1.5 rounded-xl bg-voltix-bg border border-voltix-border text-xs text-white focus:outline-none focus:border-purple-500"
+                  className="pl-8 pr-3 py-1.5 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text focus:outline-none focus:bg-white focus:border-voltix-primary"
                 />
               </div>
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-xl bg-voltix-bg border border-voltix-border text-xs text-white"
+                className="px-3 py-1.5 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text"
               >
-                <option value="ALL">All Roles</option>
+                <option value="ALL">All roles</option>
                 <option value="USER">Car Owners</option>
                 <option value="ADMIN">Station Admins</option>
                 <option value="SUPER_ADMIN">Super Admins</option>
@@ -322,86 +339,82 @@ export const SuperAdminPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-voltix-border text-voltix-dim uppercase text-[10px] tracking-wider">
-                  <th className="pb-3">User & Email</th>
-                  <th className="pb-3">Vehicle</th>
-                  <th className="pb-3">Role Authority</th>
-                  <th className="pb-3">Account Status</th>
-                  <th className="pb-3 text-right">Actions</th>
+                <tr className="border-b border-voltix-border text-voltix-dim font-medium">
+                  <th className="pb-2.5 pr-4">User</th>
+                  <th className="pb-2.5 pr-4">Vehicle</th>
+                  <th className="pb-2.5 pr-4">Role</th>
+                  <th className="pb-2.5 pr-4">Status</th>
+                  <th className="pb-2.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-voltix-border/60">
+              <tbody className="divide-y divide-voltix-border">
                 {users.map((u) => {
                   const isSelf = currentUser?.id === u.id;
                   const isLocked = u.lockedUntil && new Date(u.lockedUntil) > new Date();
                   return (
-                    <tr key={u.id} className="hover:bg-voltix-cardHover transition-colors">
-                      <td className="py-3.5">
-                        <p className="font-bold text-white">
-                          {u.name} {isSelf && <span className="text-[10px] text-purple-400">(You)</span>}
+                    <tr key={u.id} className="hover:bg-voltix-cardHover/60">
+                      <td className="py-3 pr-4">
+                        <p className="font-semibold text-voltix-text">
+                          {u.name}{' '}
+                          {isSelf && <span className="text-[11px] font-medium text-voltix-primary">(You)</span>}
                         </p>
                         <p className="text-[11px] text-voltix-dim">{u.email}</p>
                       </td>
-                      <td className="py-3.5 text-slate-300">
-                        {u.role === 'USER' ? u.carModel || 'No vehicle' : '—'}
+                      <td className="py-3 pr-4 text-voltix-muted">
+                        {u.role === 'USER' ? u.carModel || 'None' : '—'}
                       </td>
-                      <td className="py-3.5">
+                      <td className="py-3 pr-4">
                         <select
                           value={u.role}
                           disabled={isSelf}
                           onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                          className={`px-3 py-1.5 rounded-xl border text-xs font-bold focus:outline-none disabled:opacity-50 ${
-                            u.role === 'SUPER_ADMIN'
-                              ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
-                              : u.role === 'ADMIN'
-                              ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
-                              : 'bg-voltix-primary/10 text-voltix-primary border-voltix-primary/30'
-                          }`}
+                          className="px-2.5 py-1.5 rounded-lg bg-voltix-bg border border-voltix-border text-xs font-medium text-voltix-text disabled:opacity-50"
                         >
-                          <option value="USER" className="bg-voltix-card text-voltix-primary">Car Owner (USER)</option>
-                          <option value="ADMIN" className="bg-voltix-card text-blue-400">Station Manager (ADMIN)</option>
-                          <option value="SUPER_ADMIN" className="bg-voltix-card text-purple-400">Super Administrator</option>
+                          <option value="USER">Car Owner</option>
+                          <option value="ADMIN">Station Admin</option>
+                          <option value="SUPER_ADMIN">Super Admin</option>
                         </select>
                       </td>
-                      <td className="py-3.5">
+                      <td className="py-3 pr-4">
                         <div className="flex items-center gap-1.5">
                           <button
+                            type="button"
                             disabled={isSelf}
                             onClick={() => handleToggleActive(u.id)}
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-all disabled:opacity-50 ${
+                            className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold border transition-colors disabled:opacity-50 ${
                               u.isActive
-                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
-                                : 'bg-rose-500/10 text-rose-400 border-rose-500/30 hover:bg-rose-500/20'
+                                ? 'bg-voltix-primarySoft text-voltix-primary border-[#BFE2D1]'
+                                : 'bg-[#FEE2E2] text-voltix-danger border-[#FECACA]'
                             }`}
                           >
                             {u.isActive ? 'Active' : 'Suspended'}
                           </button>
                           {isLocked && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#FEF3C7] text-voltix-warning">
                               Locked
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="py-3.5 text-right whitespace-nowrap space-x-1">
+                      <td className="py-3 text-right whitespace-nowrap space-x-1.5">
                         {isLocked && (
                           <button
+                            type="button"
                             onClick={() => handleUnlock(u.id)}
-                            title="Unlock account"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 text-[11px] font-bold"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FEF3C7] text-voltix-warning text-xs font-medium"
                           >
                             <Unlock className="w-3 h-3" /> Unlock
                           </button>
                         )}
                         <button
+                          type="button"
                           onClick={() => {
                             setResetTarget({ id: u.id, email: u.email, name: u.name });
                             setResetPassword('');
                           }}
-                          title="Reset password"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-voltix-bg text-slate-300 border border-voltix-border hover:border-purple-400 hover:text-white text-[11px] font-bold"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-voltix-border text-voltix-text hover:bg-voltix-cardHover text-xs font-medium"
                         >
-                          <KeyRound className="w-3 h-3" /> Reset Password
+                          <KeyRound className="w-3 h-3 text-voltix-muted" /> Reset password
                         </button>
                       </td>
                     </tr>
@@ -413,14 +426,11 @@ export const SuperAdminPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: ACTIVITY LOG (S3-02) */}
+      {/* TAB 2: ACTIVITY LOG */}
       {tab === 'audit' && (
-        <div className="p-6 sm:p-8 rounded-3xl bg-voltix-card border border-voltix-border space-y-4">
+        <div className="p-6 rounded-2xl bg-white border border-voltix-border space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-white">Administrative & Security Activity Log</h2>
-              <p className="text-xs text-voltix-dim">Audit trail of station operations, user governance, security events, and settings updates</p>
-            </div>
+            <h2 className="text-base font-semibold text-voltix-text">Activity log</h2>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-voltix-dim absolute left-3 top-2.5" />
@@ -429,87 +439,88 @@ export const SuperAdminPage: React.FC = () => {
                   onChange={(e) => setLogSearch(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && fetchAll()}
                   placeholder="Filter by actor or details..."
-                  className="pl-8 pr-3 py-1.5 rounded-xl bg-voltix-bg border border-voltix-border text-xs text-white focus:outline-none focus:border-purple-500"
+                  className="pl-8 pr-3 py-1.5 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text focus:outline-none focus:bg-white focus:border-voltix-primary"
                 />
               </div>
               <select
                 value={logEntityFilter}
                 onChange={(e) => setLogEntityFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-xl bg-voltix-bg border border-voltix-border text-xs text-white"
+                className="px-3 py-1.5 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text"
               >
-                <option value="ALL">All Categories</option>
+                <option value="ALL">All categories</option>
                 <option value="STATION">Stations</option>
                 <option value="CONNECTOR">Chargers</option>
-                <option value="USER">Users & Security</option>
+                <option value="USER">Users & security</option>
                 <option value="REVIEW">Reviews</option>
-                <option value="SYSTEM">System Settings</option>
+                <option value="SYSTEM">System settings</option>
               </select>
               <button
+                type="button"
                 onClick={fetchAll}
                 aria-label="Refresh activity log"
-                className="p-2 rounded-xl bg-voltix-bg border border-voltix-border text-voltix-dim hover:text-white"
+                className="p-2 rounded-lg bg-voltix-bg border border-voltix-border text-voltix-muted hover:text-voltix-text"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               </button>
             </div>
           </div>
 
-          <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
+          <div className="divide-y divide-voltix-border rounded-xl border border-voltix-border max-h-[500px] overflow-y-auto">
             {logs.length > 0 ? (
               logs.map((log) => (
                 <div
                   key={log.id}
-                  className="p-3.5 rounded-2xl bg-voltix-bg border border-voltix-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/30 font-mono text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-md bg-voltix-surface text-voltix-text font-mono text-[11px] font-medium">
                         {log.action}
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-voltix-card border border-voltix-border text-voltix-dim text-[10px] font-bold uppercase">
-                        {log.entityType}
-                      </span>
-                      <span className="text-slate-300 font-semibold">
+                      <span className="text-voltix-text font-medium">
                         {log.actor?.name || log.actorEmail || 'System'}
                       </span>
-                      {log.actorRole && (
-                        <span className="text-[10px] text-voltix-dim">({log.actorRole})</span>
-                      )}
+                      {log.actorRole && <span className="text-voltix-dim">({log.actorRole})</span>}
                     </div>
-                    {log.details && <p className="text-slate-300">{log.details}</p>}
+                    {log.details && <p className="text-voltix-muted">{log.details}</p>}
                   </div>
-                  <span className="text-[11px] text-voltix-dim whitespace-nowrap">
+                  <span className="text-[11px] text-voltix-dim whitespace-nowrap tabular-nums">
                     {new Date(log.createdAt).toLocaleString()}
                   </span>
                 </div>
               ))
             ) : (
-              <p className="py-8 text-center text-xs text-voltix-dim">No audit records match your filter.</p>
+              <p className="py-8 text-center text-xs text-voltix-dim">No activity records match.</p>
             )}
           </div>
         </div>
       )}
 
-      {/* TAB 3: SYSTEM SETTINGS (S3-02) */}
+      {/* TAB 3: SYSTEM SETTINGS */}
       {tab === 'settings' && settings && (
-        <form onSubmit={handleSaveSettings} className="p-6 sm:p-8 rounded-3xl bg-voltix-card border border-voltix-border space-y-6">
+        <form
+          onSubmit={handleSaveSettings}
+          className="p-6 rounded-2xl bg-white border border-voltix-border space-y-5 max-w-3xl"
+        >
           <div>
-            <h2 className="text-lg font-bold text-white">Global Platform & Security Settings</h2>
-            <p className="text-xs text-voltix-dim">Configure authentication lockout rules, session expiry, registration, and default tariffs</p>
+            <h2 className="text-base font-semibold text-voltix-text">System & security settings</h2>
+            <p className="text-xs text-voltix-dim mt-0.5">
+              Configure lockout thresholds, session expiry, registration, and default pricing.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <label className="space-y-1">
-              <span className="font-bold text-voltix-dim uppercase text-[10px]">Platform Name</span>
+              <span className="font-medium text-voltix-muted">Platform name</span>
               <input
                 value={settings.platformName}
                 onChange={(e) => setSettings({ ...settings, platformName: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white focus:outline-none focus:border-purple-500"
+                className={inputCls}
               />
             </label>
 
             <label className="space-y-1">
-              <span className="font-bold text-voltix-dim uppercase text-[10px]">Default Tariff ($ / kWh)</span>
+              <span className="font-medium text-voltix-muted">Default tariff ($ / kWh)</span>
               <input
                 type="number"
                 step="0.01"
@@ -517,62 +528,70 @@ export const SuperAdminPage: React.FC = () => {
                 max={10}
                 value={settings.defaultPricePerKwh}
                 onChange={(e) => setSettings({ ...settings, defaultPricePerKwh: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white focus:outline-none focus:border-purple-500"
+                className={inputCls}
               />
             </label>
 
             <label className="space-y-1">
-              <span className="font-bold text-voltix-dim uppercase text-[10px]">Max Failed Login Attempts</span>
+              <span className="font-medium text-voltix-muted">Max failed login attempts</span>
               <input
                 type="number"
                 min={3}
                 max={20}
                 value={settings.maxFailedLoginAttempts}
-                onChange={(e) => setSettings({ ...settings, maxFailedLoginAttempts: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white focus:outline-none focus:border-purple-500"
+                onChange={(e) =>
+                  setSettings({ ...settings, maxFailedLoginAttempts: Number(e.target.value) })
+                }
+                className={inputCls}
               />
             </label>
 
             <label className="space-y-1">
-              <span className="font-bold text-voltix-dim uppercase text-[10px]">Lockout Duration (minutes)</span>
+              <span className="font-medium text-voltix-muted">Lockout duration (minutes)</span>
               <input
                 type="number"
                 min={1}
                 max={1440}
                 value={settings.lockoutDurationMins}
-                onChange={(e) => setSettings({ ...settings, lockoutDurationMins: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white focus:outline-none focus:border-purple-500"
+                onChange={(e) =>
+                  setSettings({ ...settings, lockoutDurationMins: Number(e.target.value) })
+                }
+                className={inputCls}
               />
             </label>
 
             <label className="space-y-1">
-              <span className="font-bold text-voltix-dim uppercase text-[10px]">Session Timeout (minutes)</span>
+              <span className="font-medium text-voltix-muted">Session timeout (minutes)</span>
               <input
                 type="number"
                 min={15}
                 max={10080}
                 value={settings.sessionTimeoutMins}
-                onChange={(e) => setSettings({ ...settings, sessionTimeoutMins: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white focus:outline-none focus:border-purple-500"
+                onChange={(e) =>
+                  setSettings({ ...settings, sessionTimeoutMins: Number(e.target.value) })
+                }
+                className={inputCls}
               />
             </label>
 
             <label className="space-y-1">
-              <span className="font-bold text-voltix-dim uppercase text-[10px]">Maintenance Banner (optional)</span>
+              <span className="font-medium text-voltix-muted">Maintenance banner (optional)</span>
               <input
                 value={settings.maintenanceBanner || ''}
                 onChange={(e) => setSettings({ ...settings, maintenanceBanner: e.target.value })}
                 placeholder="Leave blank when operating normally"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white focus:outline-none focus:border-purple-500"
+                className={inputCls}
               />
             </label>
 
-            <label className="sm:col-span-2 flex items-center gap-2.5 pt-2 text-slate-200">
+            <label className="sm:col-span-2 flex items-center gap-2 pt-1 text-voltix-text">
               <input
                 type="checkbox"
                 checked={settings.allowPublicRegistration}
-                onChange={(e) => setSettings({ ...settings, allowPublicRegistration: e.target.checked })}
-                className="accent-purple-500"
+                onChange={(e) =>
+                  setSettings({ ...settings, allowPublicRegistration: e.target.checked })
+                }
+                className="accent-[#0D7A52]"
               />
               <span>Allow new EV drivers to self-register public accounts</span>
             </label>
@@ -582,10 +601,10 @@ export const SuperAdminPage: React.FC = () => {
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-lg bg-voltix-primary hover:bg-voltix-primaryHover text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
             >
-              <Save className="w-4 h-4" />
-              <span>{saving ? 'Saving...' : 'Save System Settings'}</span>
+              <Save className="w-3.5 h-3.5" />
+              <span>{saving ? 'Saving...' : 'Save settings'}</span>
             </button>
           </div>
         </form>
@@ -593,42 +612,46 @@ export const SuperAdminPage: React.FC = () => {
 
       {/* CREATE ACCOUNT MODAL */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/35 flex items-center justify-center p-4">
           <form
             onSubmit={handleCreateAccount}
-            className="w-full max-w-md p-6 rounded-3xl bg-voltix-card border border-voltix-border space-y-4 shadow-2xl"
+            className="w-full max-w-md p-6 rounded-2xl bg-white border border-voltix-border space-y-4 shadow-surface-lg"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-white">Create User / Admin Account</h3>
-              <button type="button" onClick={() => setCreateOpen(false)} className="text-voltix-dim hover:text-white">
+              <h3 className="text-base font-semibold text-voltix-text">Create account</h3>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="p-1 text-voltix-dim hover:text-voltix-text"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
               <label className="block space-y-1">
-                <span className="font-bold text-voltix-dim uppercase text-[10px]">Full Name *</span>
+                <span className="font-medium text-voltix-muted">Full name *</span>
                 <input
                   required
                   value={newUser.name}
                   onChange={(e) => setNewUser((u) => ({ ...u, name: e.target.value }))}
-                  placeholder="e.g. Omar Al-Harbi"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white"
+                  placeholder="Omar Al-Harbi"
+                  className={inputCls}
                 />
               </label>
               <label className="block space-y-1">
-                <span className="font-bold text-voltix-dim uppercase text-[10px]">Email *</span>
+                <span className="font-medium text-voltix-muted">Email *</span>
                 <input
                   required
                   type="email"
                   value={newUser.email}
                   onChange={(e) => setNewUser((u) => ({ ...u, email: e.target.value }))}
                   placeholder="admin.jeddah@voltix.io"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white"
+                  className={inputCls}
                 />
               </label>
               <label className="block space-y-1">
-                <span className="font-bold text-voltix-dim uppercase text-[10px]">Initial Password *</span>
+                <span className="font-medium text-voltix-muted">Initial password *</span>
                 <input
                   required
                   type="password"
@@ -636,19 +659,19 @@ export const SuperAdminPage: React.FC = () => {
                   value={newUser.password}
                   onChange={(e) => setNewUser((u) => ({ ...u, password: e.target.value }))}
                   placeholder="Min 8 chars, letters & numbers"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white"
+                  className={inputCls}
                 />
               </label>
               <label className="block space-y-1">
-                <span className="font-bold text-voltix-dim uppercase text-[10px]">Role *</span>
+                <span className="font-medium text-voltix-muted">Role *</span>
                 <select
                   value={newUser.role}
                   onChange={(e) => setNewUser((u) => ({ ...u, role: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white"
+                  className={inputCls}
                 >
-                  <option value="ADMIN">Station Manager (ADMIN)</option>
-                  <option value="SUPER_ADMIN">Super Administrator (SUPER_ADMIN)</option>
-                  <option value="USER">Car Owner (USER)</option>
+                  <option value="ADMIN">Station Admin</option>
+                  <option value="SUPER_ADMIN">Super Admin</option>
+                  <option value="USER">Car Owner</option>
                 </select>
               </label>
             </div>
@@ -657,16 +680,16 @@ export const SuperAdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className="px-4 py-2 rounded-xl border border-voltix-border text-xs text-voltix-dim hover:text-white"
+                className="px-4 py-2 rounded-lg border border-voltix-border text-xs font-medium text-voltix-muted"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-voltix-primary hover:bg-voltix-primaryHover text-white text-xs font-semibold disabled:opacity-50"
               >
-                {saving ? 'Creating...' : 'Create Account'}
+                {saving ? 'Creating...' : 'Create account'}
               </button>
             </div>
           </form>
@@ -675,24 +698,29 @@ export const SuperAdminPage: React.FC = () => {
 
       {/* RESET PASSWORD MODAL */}
       {resetTarget && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/35 flex items-center justify-center p-4">
           <form
             onSubmit={handleResetPassword}
-            className="w-full max-w-md p-6 rounded-3xl bg-voltix-card border border-voltix-border space-y-4 shadow-2xl"
+            className="w-full max-w-md p-6 rounded-2xl bg-white border border-voltix-border space-y-4 shadow-surface-lg"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-extrabold text-white">Reset User Password</h3>
-              <button type="button" onClick={() => setResetTarget(null)} className="text-voltix-dim hover:text-white">
+              <h3 className="text-base font-semibold text-voltix-text">Reset password</h3>
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                className="p-1 text-voltix-dim hover:text-voltix-text"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-voltix-dim">
-              Setting a new password for <strong className="text-white">{resetTarget.name}</strong> ({resetTarget.email}). This also clears any active login lockout.
+            <p className="text-xs text-voltix-muted">
+              Set a new password for <strong className="text-voltix-text">{resetTarget.name}</strong> (
+              {resetTarget.email}). Any active lockout will be cleared.
             </p>
 
             <label className="block space-y-1 text-xs">
-              <span className="font-bold text-voltix-dim uppercase text-[10px]">New Password *</span>
+              <span className="font-medium text-voltix-muted">New password *</span>
               <input
                 required
                 type="password"
@@ -700,7 +728,7 @@ export const SuperAdminPage: React.FC = () => {
                 value={resetPassword}
                 onChange={(e) => setResetPassword(e.target.value)}
                 placeholder="Min 8 chars, letters & numbers"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-white"
+                className={inputCls}
               />
             </label>
 
@@ -708,16 +736,16 @@ export const SuperAdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setResetTarget(null)}
-                className="px-4 py-2 rounded-xl border border-voltix-border text-xs text-voltix-dim hover:text-white"
+                className="px-4 py-2 rounded-lg border border-voltix-border text-xs font-medium text-voltix-muted"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-voltix-primary hover:bg-voltix-primaryHover text-white text-xs font-semibold disabled:opacity-50"
               >
-                {saving ? 'Resetting...' : 'Save New Password'}
+                {saving ? 'Resetting...' : 'Save password'}
               </button>
             </div>
           </form>

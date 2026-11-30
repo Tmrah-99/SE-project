@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { Zap, Lock, Mail, ArrowRight, ShieldCheck, Building2, User } from 'lucide-react';
+import { BrandMark } from '../components/layout/BrandMark';
+import { Lock, Mail, ArrowRight, ShieldCheck, Building2, User } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { login, demoLogin, isLoading } = useAuthStore();
+  const { login, demoLogin } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
     try {
       const ok = await login(email, password);
       if (ok) {
@@ -23,10 +26,14 @@ export const LoginPage: React.FC = () => {
       }
     } catch (err: any) {
       setError(err.message || 'Login failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleDemo = async (role: 'superadmin' | 'admin' | 'user') => {
+    setError('');
+    setSubmitting(true);
     try {
       const ok = await demoLogin(role);
       if (ok) {
@@ -36,115 +43,110 @@ export const LoginPage: React.FC = () => {
       }
     } catch (err: any) {
       setError(err.message || 'Demo login failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        
-        {/* Brand Header */}
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-voltix-primary to-voltix-accent p-[2px] shadow-glow-primary mx-auto">
-            <div className="w-full h-full bg-voltix-bg rounded-[14px] flex items-center justify-center">
-              <Zap className="w-6 h-6 text-voltix-primary fill-voltix-primary" />
-            </div>
-          </div>
-          <h1 className="text-2xl font-black text-white tracking-tight">
-            Welcome to Voltix
+    <div className="min-h-screen flex items-center justify-center p-4 bg-voltix-bg">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="text-center space-y-2.5">
+          <BrandMark size="lg" className="mx-auto shadow-surface-sm" />
+          <h1 className="text-xl font-semibold text-voltix-text tracking-tight">
+            Sign in to Solis
           </h1>
-          <p className="text-xs text-voltix-dim">
-            Access your electric mobility dashboard & charging network
+          <p className="text-xs text-voltix-muted">
+            Access charging stations, garage records, and station controls.
           </p>
         </div>
 
-        {/* 1-CLICK DEMO PERSONA QUICK LOGIN BAR */}
-        <div className="p-4 rounded-3xl bg-voltix-card border border-voltix-border space-y-3">
-          <div className="text-[10px] font-bold text-voltix-dim uppercase tracking-wider text-center">
-            ⚡ 1-Click Instant Persona Sign-In
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleDemo('user')}
-              className="p-2.5 rounded-xl bg-voltix-bg border border-voltix-primary/30 text-voltix-primary hover:bg-voltix-primary/10 text-xs font-bold transition-all flex flex-col items-center space-y-1"
-            >
-              <User className="w-4 h-4" />
-              <span>Car Owner</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemo('admin')}
-              className="p-2.5 rounded-xl bg-voltix-bg border border-blue-500/30 text-blue-400 hover:bg-blue-500/10 text-xs font-bold transition-all flex flex-col items-center space-y-1"
-            >
-              <Building2 className="w-4 h-4" />
-              <span>Manager</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemo('superadmin')}
-              className="p-2.5 rounded-xl bg-voltix-bg border border-purple-500/30 text-purple-400 hover:bg-purple-500/10 text-xs font-bold transition-all flex flex-col items-center space-y-1"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>Super Admin</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Credentials Form */}
-        <form onSubmit={handleSubmit} className="p-6 sm:p-8 rounded-3xl bg-voltix-card border border-voltix-border space-y-4 shadow-2xl">
+        <form onSubmit={handleSubmit} className="p-6 rounded-2xl bg-white border border-voltix-border shadow-surface-sm space-y-4">
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-semibold">
+            <div className="p-3 rounded-lg bg-[#FEE2E2] text-voltix-danger text-xs font-medium">
               {error}
             </div>
           )}
 
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-voltix-dim uppercase">Email Address</label>
+          <label className="block space-y-1 text-xs">
+            <span className="font-medium text-voltix-text">Email</span>
             <div className="relative">
-              <Mail className="w-4 h-4 text-voltix-dim absolute left-3 top-3" />
+              <Mail className="w-4 h-4 text-voltix-dim absolute left-3 top-2.5" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="driver@tesla.io"
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-xs text-white placeholder-voltix-dim focus:outline-none focus:border-voltix-primary"
+                placeholder="fahad@tesla.io"
+                className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text placeholder-voltix-dim focus:outline-none focus:bg-white focus:border-voltix-primary"
               />
             </div>
-          </div>
+          </label>
 
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-voltix-dim uppercase">Password</label>
+          <label className="block space-y-1 text-xs">
+            <span className="font-medium text-voltix-text">Password</span>
             <div className="relative">
-              <Lock className="w-4 h-4 text-voltix-dim absolute left-3 top-3" />
+              <Lock className="w-4 h-4 text-voltix-dim absolute left-3 top-2.5" />
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-xs text-white placeholder-voltix-dim focus:outline-none focus:border-voltix-primary"
+                placeholder="Enter your password"
+                className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text placeholder-voltix-dim focus:outline-none focus:bg-white focus:border-voltix-primary"
               />
             </div>
-          </div>
+          </label>
 
           <button
             type="submit"
-            disabled={isLoading}
-            className="w-full py-3 rounded-2xl bg-voltix-primary hover:bg-voltix-primaryHover text-voltix-bg text-xs font-extrabold uppercase tracking-wider shadow-glow-primary transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
+            disabled={submitting}
+            className="w-full py-2.5 rounded-lg bg-voltix-primary hover:bg-voltix-primaryHover text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
           >
-            <span>{isLoading ? 'Signing In...' : 'Sign In'}</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>{submitting ? 'Signing in...' : 'Sign in'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
-          <p className="text-center text-xs text-voltix-dim pt-2">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-voltix-primary font-bold hover:underline">
-              Create Account
+          <p className="text-center text-xs text-voltix-muted pt-1">
+            New driver?{' '}
+            <Link to="/register" className="text-voltix-primary font-semibold hover:underline">
+              Create an account
             </Link>
           </p>
         </form>
+
+        {/* Demo role quick access */}
+        <div className="p-4 rounded-2xl bg-voltix-surface border border-voltix-border space-y-2.5">
+          <p className="text-[11px] font-medium text-voltix-muted text-center">
+            Quick demo access
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => handleDemo('user')}
+              className="py-2 px-2 rounded-lg bg-white border border-voltix-border hover:border-voltix-primary text-voltix-text text-xs font-medium flex flex-col items-center gap-1 transition-colors"
+            >
+              <User className="w-4 h-4 text-voltix-primary" />
+              <span>Driver</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDemo('admin')}
+              className="py-2 px-2 rounded-lg bg-white border border-voltix-border hover:border-voltix-primary text-voltix-text text-xs font-medium flex flex-col items-center gap-1 transition-colors"
+            >
+              <Building2 className="w-4 h-4 text-voltix-primary" />
+              <span>Admin</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDemo('superadmin')}
+              className="py-2 px-2 rounded-lg bg-white border border-voltix-border hover:border-voltix-primary text-voltix-text text-xs font-medium flex flex-col items-center gap-1 transition-colors"
+            >
+              <ShieldCheck className="w-4 h-4 text-voltix-primary" />
+              <span>Super Admin</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

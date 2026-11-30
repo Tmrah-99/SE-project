@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T19:54:00Z",
+  "title": "Design System: Voltix EV Charging Platform",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Forest Emerald",
+        "canonical": "#0D7A52",
+        "tonalRamp": ["#063322", "#084D33", "#0A6242", "#0D7A52", "#179A6A", "#4BB88E", "#9ED9C1", "#E8F5EF"]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Warm Alabaster",
+        "canonical": "#F7F8F6",
+        "tonalRamp": ["#11181C", "#2A3439", "#526067", "#64727A", "#9BA5A0", "#C9D0C7", "#EFF2EE", "#F7F8F6"]
+      },
+      "route-blue": {
+        "role": "semantic",
+        "displayName": "Route Blue",
+        "canonical": "#1D4ED8",
+        "tonalRamp": ["#0F266B", "#163699", "#1E40AF", "#1D4ED8", "#3B82F6", "#7FB0FA", "#BFDBFE", "#EFF6FF"]
+      }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Page Headline", "purpose": "Primary screen heading, one per page." },
+      "title": { "displayName": "Section Title", "purpose": "Card, table, drawer, and modal headers." },
+      "body": { "displayName": "Body", "purpose": "Descriptions, reviews, and help text." },
+      "label": { "displayName": "Label & Data", "purpose": "Navigation, controls, badges, and tabular figures." }
+    },
+    "shadows": [
+      { "name": "surface-sm", "value": "0 1px 2px rgba(17, 24, 28, 0.05)", "purpose": "Active navigation item and segmented controls." },
+      { "name": "surface-md", "value": "0 4px 16px -2px rgba(17, 24, 28, 0.08), 0 1px 3px rgba(17, 24, 28, 0.04)", "purpose": "Popovers and floating route summary card." },
+      { "name": "surface-lg", "value": "0 16px 40px -8px rgba(17, 24, 28, 0.14), 0 2px 6px rgba(17, 24, 28, 0.06)", "purpose": "Slide-over drawers, modals, and map popups." }
+    ],
+    "motion": [
+      { "name": "transition-fast", "value": "150ms cubic-bezier(0.2, 0, 0, 1)", "purpose": "Hover, active, and focus state transitions." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action CTA across driver and operator screens.",
+      "html": "<button class=\"ds-btn-primary\">Plug in</button>",
+      "css": ".ds-btn-primary { background: #0D7A52; color: #FFFFFF; border: none; border-radius: 8px; padding: 8px 16px; font-family: 'Public Sans', system-ui, sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s ease; } .ds-btn-primary:hover { background: #0A6242; } .ds-btn-primary:focus-visible { outline: 2px solid #0D7A52; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral outline control for secondary actions and cancel buttons.",
+      "html": "<button class=\"ds-btn-secondary\">Details</button>",
+      "css": ".ds-btn-secondary { background: #FFFFFF; color: #11181C; border: 1px solid #E4E7E2; border-radius: 8px; padding: 8px 14px; font-family: 'Public Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; } .ds-btn-secondary:hover { background: #F3F5F2; border-color: #C9D0C7; }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Standard filter and form text field.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search station, street, or city...\" />",
+      "css": ".ds-input { background: #F7F8F6; color: #11181C; border: 1px solid #E4E7E2; border-radius: 8px; padding: 8px 12px; font-family: 'Public Sans', system-ui, sans-serif; font-size: 12px; width: 260px; transition: background 0.15s ease, border-color 0.15s ease; } .ds-input:focus { outline: none; background: #FFFFFF; border-color: #0D7A52; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "description": "Operational state indicator for stations and sessions.",
+      "html": "<span class=\"ds-badge-available\">Available</span>",
+      "css": ".ds-badge-available { display: inline-flex; align-items: center; background: #E8F5EF; color: #0D7A52; border: 1px solid #BFE2D1; border-radius: 6px; padding: 2px 8px; font-family: 'Public Sans', system-ui, sans-serif; font-size: 11px; font-weight: 600; }"
+    },
+    {
+      "name": "Compact Station Row",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Minimal scannable station entry in the Live Map side list.",
+      "html": "<div class=\"ds-station-row\"><div class=\"ds-station-title\"><span class=\"ds-dot\"></span>KAFD HyperCharge Plaza</div><div class=\"ds-station-meta\">350 kW · $0.32/kWh · 4/6 free</div></div>",
+      "css": ".ds-station-row { background: #FFFFFF; border: 1px solid #E4E7E2; border-radius: 12px; padding: 12px 14px; font-family: 'Public Sans', system-ui, sans-serif; transition: border-color 0.15s ease, background 0.15s ease; } .ds-station-row:hover { border-color: #C9D0C7; background: #F3F5F2; } .ds-station-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #11181C; } .ds-dot { width: 8px; height: 8px; border-radius: 999px; background: #0D7A52; } .ds-station-meta { margin-top: 6px; padding-left: 16px; font-size: 12px; color: #526067; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Daylight Wayfinding Instrument",
+    "overview": "Voltix is designed as a calm, high-legibility daylight workspace for EV drivers and station operators. Rather than mimicking dark neon dashboards, every surface pairs warm alabaster grounds with crisp white panels, hairline borders, and a single forest-emerald action voice so the interactive OpenStreetMap canvas and live operational telemetry lead without distraction.",
+    "keyCharacteristics": [
+      "Daylight neutral palette tuned to harmonize with light OpenStreetMap cartography.",
+      "Single restrained primary accent reserved for primary actions, active navigation, and availability states.",
+      "Hairline 1px borders and subtle tonal layering instead of glow shadows or decorative blur.",
+      "Tabular numerals (tabular-nums) across all kW, kWh, SOC %, pricing, distance, and revenue figures."
+    ],
+    "rules": [
+      { "name": "The State-Only Color Rule", "body": "Color outside the neutral ramp is earned only by a primary action or a live operational state (Available, Busy, Maintenance/Offline, Route). Never use colored backgrounds or gradients as decoration.", "section": "colors" },
+      { "name": "The Tabular Data Rule", "body": "Every dynamic figure (kW, kWh, SOC %, distance, price, revenue, counts, timestamps) uses font-variant-numeric: tabular-nums so live updates never jitter.", "section": "typography" },
+      { "name": "The Flat-At-Rest Rule", "body": "Inline cards and tables carry zero drop shadow at rest; borders and tonal layers establish hierarchy.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep each page focused on one primary task and move secondary controls into the left sidebar, tabs, or the slide-over inspector drawer.",
+      "Do pair every status color with an icon or explicit text label (Available, Busy, Maintenance, Offline, Closed).",
+      "Do apply tabular-nums to every live measurement, price, count, and table column."
+    ],
+    "donts": [
+      "Don't add eyebrow kickers or badge pills above page headings.",
+      "Don't use neon glow shadows, gradient text, decorative glassmorphism, or emoji icons in place of lucide-react icons.",
+      "Don't stack multiple full-width action buttons on every station list card."
+    ]
+  }
+}

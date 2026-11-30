@@ -7,7 +7,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { Station } from '../../types';
 import { StationRoute } from '../../services/routing';
 import { StationQuickActions } from '../station/StationQuickActions';
-import { Zap, DollarSign, ArrowRight, X } from 'lucide-react';
+import { Zap, ArrowRight, X } from 'lucide-react';
 
 interface StationMapProps {
   stations: Station[];
@@ -32,11 +32,17 @@ const MapController: React.FC<{
   const map = useMap();
 
   useEffect(() => {
-    if (
-      route &&
-      route.positions.length > 1 &&
-      selectedStation?.id === route.stationId
-    ) {
+    const container = map.getContainer();
+    if (typeof ResizeObserver === 'undefined' || !container) return;
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    ro.observe(container);
+    return () => ro.disconnect();
+  }, [map]);
+
+  useEffect(() => {
+    if (route && route.positions.length > 1 && selectedStation?.id === route.stationId) {
       map.fitBounds(L.latLngBounds(route.positions), {
         padding: [48, 48],
         maxZoom: 14,
@@ -46,11 +52,9 @@ const MapController: React.FC<{
     }
 
     if (selectedStation) {
-      map.flyTo([selectedStation.lat, selectedStation.lng], 15, {
-        duration: 1.2,
-      });
+      map.flyTo([selectedStation.lat, selectedStation.lng], 14, { duration: 0.9 });
     } else if (center) {
-      map.flyTo(center, zoom, { duration: 1.0 });
+      map.flyTo(center, zoom, { duration: 0.8 });
     }
   }, [center, zoom, selectedStation, route, map]);
 
@@ -58,54 +62,38 @@ const MapController: React.FC<{
 };
 
 const createCustomMarker = (status: string, isSelected: boolean) => {
-  let bgColor = '#10B981';
-  let glowColor = 'rgba(16, 185, 129, 0.5)';
+  let stroke = '#0D7A52';
+  let fill = isSelected ? '#0D7A52' : '#FFFFFF';
+  let iconFill = isSelected ? '#FFFFFF' : '#0D7A52';
 
   if (status === 'BUSY') {
-    bgColor = '#F59E0B';
-    glowColor = 'rgba(245, 158, 11, 0.5)';
+    stroke = '#9A4A06';
+    fill = isSelected ? '#9A4A06' : '#FFFFFF';
+    iconFill = isSelected ? '#FFFFFF' : '#9A4A06';
   } else if (status === 'OFFLINE' || status === 'MAINTENANCE') {
-    bgColor = '#64748B';
-    glowColor = 'rgba(100, 116, 139, 0.3)';
+    stroke = '#B91C1C';
+    fill = isSelected ? '#B91C1C' : '#FFFFFF';
+    iconFill = isSelected ? '#FFFFFF' : '#B91C1C';
   }
 
-  const size = isSelected ? 42 : 34;
+  const size = isSelected ? 38 : 32;
 
   const html = `
     <div style="
-      position: relative;
       width: ${size}px;
       height: ${size}px;
+      border-radius: 50%;
+      background: ${fill};
+      border: 2.5px solid ${stroke};
       display: flex;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 3px 10px rgba(17, 24, 28, 0.22);
+      transition: transform 0.15s ease;
     ">
-      <div style="
-        position: absolute;
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        background: ${bgColor};
-        opacity: ${isSelected ? '0.35' : '0.2'};
-        box-shadow: 0 0 ${isSelected ? '20px' : '10px'} ${glowColor};
-        animation: pulse 2s infinite;
-      "></div>
-      <div style="
-        position: relative;
-        width: ${size - 8}px;
-        height: ${size - 8}px;
-        border-radius: 50%;
-        background: #0B0F19;
-        border: 2px solid ${bgColor};
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.8);
-      ">
-        <svg xmlns="http://www.w3.org/2000/svg" width="${size - 18}" height="${size - 18}" viewBox="0 0 24 24" fill="${bgColor}" stroke="${bgColor}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-        </svg>
-      </div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="${size - 16}" height="${size - 16}" viewBox="0 0 24 24" fill="${iconFill}" stroke="${iconFill}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+      </svg>
     </div>
   `;
 
@@ -132,35 +120,17 @@ function getMarkerIcon(status: string, isSelected: boolean): L.DivIcon {
 const userLocationIcon = L.divIcon({
   html: `
     <div style="
-      position: relative;
-      width: 24px;
-      height: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    ">
-      <div style="
-        position: absolute;
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        background: #3B82F6;
-        opacity: 0.4;
-        animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
-      "></div>
-      <div style="
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: #3B82F6;
-        border: 2px solid #FFFFFF;
-        box-shadow: 0 0 10px rgba(59, 130, 246, 0.8);
-      "></div>
-    </div>
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1D4ED8;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.45);
+    "></div>
   `,
   className: 'user-location-marker',
-  iconSize: [24, 24],
-  iconAnchor: [12, 12],
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
 });
 
 function paddedBounds(map: L.Map): L.LatLngBounds {
@@ -168,7 +138,7 @@ function paddedBounds(map: L.Map): L.LatLngBounds {
     const bounds = map.getBounds();
     if (bounds.isValid()) return bounds.pad(0.25);
   } catch {
-    // Map size is not ready on the first paint.
+    // Map size not ready on first paint
   }
   return L.latLngBounds(L.latLng(-85, -180), L.latLng(85, 180));
 }
@@ -192,10 +162,7 @@ const StationMarker = React.memo(function StationMarker({
   routeLoading,
   routeSummary,
 }: StationMarkerProps) {
-  const icon = useMemo(
-    () => getMarkerIcon(station.status, isSelected),
-    [station.status, isSelected],
-  );
+  const icon = useMemo(() => getMarkerIcon(station.status, isSelected), [station.status, isSelected]);
   const eventHandlers = useMemo(
     () => ({
       click: () => onSelectStation(station),
@@ -206,56 +173,46 @@ const StationMarker = React.memo(function StationMarker({
   return (
     <Marker position={[station.lat, station.lng]} icon={icon} eventHandlers={eventHandlers}>
       <Popup className="voltix-popup" closeButton={false}>
-        <div className="p-3 w-72 bg-[#0F1626] text-white rounded-xl border border-voltix-border shadow-2xl">
-          {station.imageUrl && (
-            <img
-              src={station.imageUrl}
-              alt={station.name}
-              className="w-full h-24 object-cover rounded-lg mb-2 border border-voltix-border"
-            />
-          )}
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-voltix-primary">
-              {station.operator || 'Voltix SuperCharge'}
+        <div className="p-3.5 w-72 bg-white text-voltix-text rounded-xl border border-voltix-border shadow-surface-lg">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <span className="text-[11px] font-medium text-voltix-dim truncate">
+              {station.operator || 'Solis'}
             </span>
             <span
-              className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+              className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
                 station.status === 'AVAILABLE'
-                  ? 'bg-emerald-500/20 text-emerald-400'
+                  ? 'bg-voltix-primarySoft text-voltix-primary'
                   : station.status === 'BUSY'
-                  ? 'bg-amber-500/20 text-amber-400'
-                  : 'bg-rose-500/20 text-rose-300'
+                  ? 'bg-[#FEF3C7] text-voltix-warning'
+                  : 'bg-[#FEE2E2] text-voltix-danger'
               }`}
             >
               {station.status}
             </span>
           </div>
 
-          <h4 className="font-bold text-sm text-slate-100 line-clamp-1 mb-1">{station.name}</h4>
-          <p className="text-[11px] text-voltix-dim line-clamp-1 mb-2">
+          <h4 className="font-semibold text-sm text-voltix-text line-clamp-1">{station.name}</h4>
+          <p className="text-xs text-voltix-dim line-clamp-1 mt-0.5 mb-2.5">
             {station.address}
             {station.distanceKm !== null && station.distanceKm !== undefined && (
-              <span className="text-voltix-accent font-semibold"> · {station.distanceKm} km away</span>
+              <span className="text-voltix-primary font-medium"> · {station.distanceKm} km</span>
             )}
           </p>
 
           {(station.isOpenNow === false || (station.status === 'MAINTENANCE' && station.maintenanceReason)) && (
-            <div className="mb-2 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300">
+            <div className="mb-2.5 px-2.5 py-1.5 rounded-lg bg-[#FEE2E2] text-voltix-danger text-[11px] font-medium">
               {station.status === 'MAINTENANCE' && station.maintenanceReason
                 ? `Maintenance: ${station.maintenanceReason}`
                 : 'Closed now (outside operating hours)'}
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2 text-[11px] py-2 border-y border-voltix-border/60 mb-3 text-voltix-muted">
-            <div className="flex items-center space-x-1">
+          <div className="flex items-center justify-between text-xs py-2 border-y border-voltix-border mb-2.5 tabular-nums">
+            <span className="flex items-center gap-1 font-medium text-voltix-text">
               <Zap className="w-3.5 h-3.5 text-voltix-primary" />
-              <span>{station.maxPower || 150} kW DC</span>
-            </div>
-            <div className="flex items-center space-x-1">
-              <DollarSign className="w-3.5 h-3.5 text-voltix-accent" />
-              <span>${station.minPrice || 0.28}/kWh</span>
-            </div>
+              {station.maxPower ?? 0} kW
+            </span>
+            <span className="font-medium text-voltix-muted">${(station.minPrice ?? 0).toFixed(2)} / kWh</span>
           </div>
 
           <StationQuickActions
@@ -275,10 +232,11 @@ const StationMarker = React.memo(function StationMarker({
           />
 
           <button
+            type="button"
             onClick={() => onOpenDetails(station)}
-            className="mt-1.5 w-full py-1.5 rounded-lg bg-voltix-primary text-voltix-bg text-xs font-bold flex items-center justify-center space-x-1 shadow-glow-primary hover:bg-voltix-primaryHover transition-all"
+            className="mt-2 w-full py-2 rounded-lg bg-voltix-primary hover:bg-voltix-primaryHover text-white text-xs font-semibold flex items-center justify-center gap-1 transition-colors"
           >
-            <span>Inspect Station</span>
+            <span>Inspect station</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -366,31 +324,28 @@ export const StationMap: React.FC<StationMapProps> = ({
   const routePositions = route?.positions;
 
   return (
-    <div className="relative w-full h-full rounded-2xl overflow-hidden border border-voltix-border shadow-2xl bg-voltix-bg">
+    <div className="relative w-full h-full overflow-hidden bg-voltix-surface">
       <MapContainer
         center={center}
         zoom={zoom}
-        scrollWheelZoom={false}
+        scrollWheelZoom={true}
         className="w-full h-full z-10"
-        style={{ background: '#080C14' }}
+        style={{ background: '#EEF1EC' }}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           maxZoom={19}
         />
 
-        <MapController
-          center={center}
-          zoom={zoom}
-          selectedStation={selectedStation}
-          route={route}
-        />
+        <MapController center={center} zoom={zoom} selectedStation={selectedStation} route={route} />
 
         {userLocation && (
           <Marker position={[userLocation.lat, userLocation.lng]} icon={userLocationIcon}>
             <Popup className="voltix-popup">
-              <div className="text-xs font-semibold text-slate-200">You are here</div>
+              <div className="px-3 py-1.5 rounded-lg bg-white border border-voltix-border text-xs font-medium text-voltix-text shadow-surface-sm">
+                Your location
+              </div>
             </Popup>
           </Marker>
         )}
@@ -399,13 +354,13 @@ export const StationMap: React.FC<StationMapProps> = ({
           <>
             <Polyline
               positions={routePositions}
-              pathOptions={{ color: '#082033', weight: 9, opacity: 0.9 }}
+              pathOptions={{ color: '#FFFFFF', weight: 8, opacity: 0.9 }}
             />
             <Polyline
               positions={routePositions}
               pathOptions={{
-                color: '#3B82F6',
-                weight: 5,
+                color: '#1D4ED8',
+                weight: 4.5,
                 opacity: 0.95,
                 lineCap: 'round',
                 lineJoin: 'round',
@@ -427,33 +382,33 @@ export const StationMap: React.FC<StationMapProps> = ({
       </MapContainer>
 
       {route && (
-        <div className="absolute top-3 right-3 z-[400] max-w-[240px] rounded-xl bg-[#0F1626]/95 border border-blue-400/40 text-slate-100 shadow-2xl backdrop-blur-md p-3">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-blue-300">
-            {route.fallback ? 'Straight-line estimate' : 'Driving route'}
+        <div className="absolute top-3 right-3 z-[400] max-w-[250px] rounded-xl bg-white border border-voltix-border text-voltix-text shadow-surface-md p-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold text-voltix-accent">
+                {route.fallback ? 'Straight-line estimate' : 'Driving route'}
+              </p>
+              <p className="text-xs font-semibold mt-0.5 line-clamp-2">{route.stationName}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onClearRoute}
+              aria-label="Clear route"
+              className="p-1 rounded-md text-voltix-dim hover:text-voltix-text hover:bg-voltix-cardHover"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
-          <div className="text-sm font-bold mt-0.5 line-clamp-2">{route.stationName}</div>
-          <div className="text-xs text-slate-200 mt-1">
+          <p className="text-xs text-voltix-muted mt-1.5 tabular-nums font-medium">
             {route.distanceKm.toFixed(1)} km · {route.durationMin} min
-          </div>
+          </p>
           {route.fallback && (
-            <p className="text-[10px] text-voltix-dim mt-1">
-              Road network unavailable. Distance uses a straight line.
+            <p className="text-[11px] text-voltix-dim mt-1">
+              Road routing unavailable; showing straight-line distance.
             </p>
           )}
-          <button
-            type="button"
-            onClick={onClearRoute}
-            className="mt-2 w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold flex items-center justify-center gap-1"
-          >
-            <X className="w-3.5 h-3.5" />
-            Clear Route
-          </button>
         </div>
       )}
-
-      <div className="absolute bottom-3 right-3 z-[400] px-2.5 py-1 rounded-full bg-voltix-card/90 border border-voltix-border text-[10px] font-medium text-voltix-dim backdrop-blur-md pointer-events-none">
-        Use + / - buttons to zoom map
-      </div>
     </div>
   );
 };

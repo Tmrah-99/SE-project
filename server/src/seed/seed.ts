@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('⚡ Starting Voltix database seeding...');
+  console.log('⚡ Starting Solis database seeding...');
 
   // Clean existing data
   await prisma.activityLog.deleteMany();
@@ -84,7 +84,7 @@ async function main() {
 
   const stationKAFD = await prisma.station.create({
     data: {
-      name: 'Voltix HyperHub — KAFD Business District',
+      name: 'Solis HyperHub — KAFD Business District',
       description: 'Ultra-high-speed charging terminal in the heart of King Abdullah Financial District. Features high-power liquid-cooled cables and complimentary executive lounge access.',
       address: 'King Fahd Road, KAFD Tower 4.08',
       city: 'Riyadh',
@@ -93,7 +93,7 @@ async function main() {
       lng: 46.6432,
       imageUrl: 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=1200&q=80',
       status: 'AVAILABLE',
-      operator: 'Voltix SuperCharge Network',
+      operator: 'Solis Energy Network',
       is24Hours: true,
       parkingFee: 'Free 90 mins with charging',
       amenities: 'Executive Lounge, Starbucks, High-Speed Starlink WiFi, Valet Service',
@@ -132,7 +132,7 @@ async function main() {
       lng: 46.6744,
       imageUrl: 'https://images.unsplash.com/photo-1558441719-7569106093d6?auto=format&fit=crop&w=1200&q=80',
       status: 'AVAILABLE',
-      operator: 'Tesla & Voltix Dual Station',
+      operator: 'Tesla & Solis Dual Station',
       is24Hours: true,
       parkingFee: 'Free validated parking',
       amenities: 'Shopping Mall, Fine Dining, Cinema, Restrooms, 24/7 Security',
@@ -171,7 +171,7 @@ async function main() {
       lng: 46.7153,
       imageUrl: 'https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=1200&q=80',
       status: 'BUSY',
-      operator: 'Voltix EcoHub',
+      operator: 'Solis EcoHub',
       is24Hours: true,
       parkingFee: 'Free',
       amenities: 'Mall Access, Kids Zone, Car Wash, Food Court',
@@ -210,7 +210,7 @@ async function main() {
       lng: 39.1084,
       imageUrl: 'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=1200&q=80',
       status: 'AVAILABLE',
-      operator: 'Voltix Coastal Fastway',
+      operator: 'Solis Coastal Fastway',
       is24Hours: true,
       parkingFee: 'Free for EV drivers',
       amenities: 'Sea View Cafe, Promenade Walkway, Restrooms, Prayer Room',
@@ -240,7 +240,7 @@ async function main() {
 
   const stationDowntownDubai = await prisma.station.create({
     data: {
-      name: 'Voltix Megawatt Hub — Downtown Dubai',
+      name: 'Solis Megawatt Hub — Downtown Dubai',
       description: 'Flagship luxury charging facility situated moments from Burj Khalifa and Dubai Mall. Premium lounge with baristas and work pods.',
       address: 'Sheikh Mohammed bin Rashid Blvd, Downtown',
       city: 'Dubai',
@@ -249,7 +249,7 @@ async function main() {
       lng: 55.2744,
       imageUrl: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80',
       status: 'AVAILABLE',
-      operator: 'Voltix UAE Fleet',
+      operator: 'Solis UAE Fleet',
       is24Hours: true,
       parkingFee: 'Complimentary 2 hours',
       amenities: 'VIP Work Pods, Artisan Coffee, Restrooms, Valet Service',
@@ -288,7 +288,7 @@ async function main() {
       lng: 45.3421,
       imageUrl: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80',
       status: 'AVAILABLE',
-      operator: 'Voltix Intercity Corridor',
+      operator: 'Solis Intercity Corridor',
       is24Hours: true,
       parkingFee: 'Free',
       amenities: 'SASCO Palm Cafe, Convenience Store, Prayer Room, 24/7 Restrooms',
@@ -464,7 +464,7 @@ async function main() {
     update: {},
     create: {
       id: 'default',
-      platformName: 'Voltix EV Network',
+      platformName: 'Solis EV Network',
       allowPublicRegistration: true,
       defaultPricePerKwh: 0.28,
       maxFailedLoginAttempts: 5,
@@ -482,7 +482,7 @@ async function main() {
         action: 'SYSTEM_INITIALIZED',
         entityType: 'SYSTEM',
         entityId: 'default',
-        details: 'Initialized Voltix EV Network platform and default security policies',
+        details: 'Initialized Solis EV Network platform and default security policies',
       },
       {
         actorId: adminRiyadh.id,
@@ -496,7 +496,7 @@ async function main() {
     ],
   });
 
-  console.log('✅ Voltix database seed completed successfully!');
+  console.log('✅ Solis database seed completed successfully!');
   console.log('Credentials:');
   console.log('  👑 Super Admin: superadmin@voltix.io / password123');
   console.log('  🛠️ Admin:       admin.riyadh@voltix.io / password123');

@@ -31,7 +31,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const explicitLogout = sessionStorage.getItem(LOGGED_OUT_KEY) === '1';
 
     if (!token) {
-      if (explicitLogout) {
+      const onAuthPage =
+        typeof window !== 'undefined' &&
+        (window.location.pathname === '/login' || window.location.pathname === '/register');
+      if (explicitLogout || onAuthPage) {
         set({ isLoading: false, isAuthenticated: false, user: null, stats: null });
         return;
       }

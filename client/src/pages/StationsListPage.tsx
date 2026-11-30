@@ -13,7 +13,9 @@ export const StationsListPage: React.FC = () => {
   const { user } = useAuthStore();
   const { openChargingModal } = useChargingStore();
   const canCharge = !user || user.role === 'USER';
+
   const [stations, setStations] = useState<Station[]>([]);
+  const [loading, setLoading] = useState(true);
   const [detailStation, setDetailStation] = useState<Station | null>(null);
   const [search, setSearch] = useState('');
   const [city, setCity] = useState('All');
@@ -24,8 +26,9 @@ export const StationsListPage: React.FC = () => {
 
   const fetchStations = async () => {
     try {
+      setLoading(true);
       const params: any = {};
-      if (search) params.q = search;
+      if (search.trim()) params.q = search.trim();
       if (city !== 'All') params.city = city;
 
       const res = await api.get('/stations', { params });
@@ -34,6 +37,8 @@ export const StationsListPage: React.FC = () => {
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -55,7 +60,7 @@ export const StationsListPage: React.FC = () => {
 
   const handleStartCharging = (station: Station, connector: Connector) => {
     setDetailStation(null);
-    openChargingModal(station, connector);
+    void openChargingModal(station, connector);
   };
 
   const handleSelectStation = useCallback((station: Station) => {
@@ -88,45 +93,42 @@ export const StationsListPage: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            Charging Station Directory
+          <h1 className="text-2xl font-semibold text-voltix-text tracking-tight">
+            Station directory
           </h1>
-          <p className="text-xs text-voltix-dim mt-1">
-            Browse verified high-speed charging infrastructure across Saudi Arabia & UAE
+          <p className="text-sm text-voltix-muted mt-1">
+            Browse charging locations by city, speed, and tariff.
           </p>
         </div>
 
-        {/* Search Input */}
         <div className="w-full sm:w-72 relative">
-          <Search className="w-4 h-4 text-voltix-dim absolute left-3 top-3" />
+          <Search className="w-4 h-4 text-voltix-dim absolute left-3 top-2.5" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && fetchStations()}
-            placeholder="Search directory..."
-            className="w-full pl-9 pr-4 py-2 rounded-2xl bg-voltix-card border border-voltix-border text-xs text-white placeholder-voltix-dim focus:outline-none focus:border-voltix-primary"
+            placeholder="Search stations..."
+            className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-white border border-voltix-border text-xs text-voltix-text placeholder-voltix-dim focus:outline-none focus:border-voltix-primary"
           />
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-voltix-card border border-voltix-border">
-        <div className="flex items-center space-x-2">
-          <span className="text-xs font-bold text-voltix-dim uppercase">City:</span>
+      <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 px-3 rounded-xl bg-voltix-surface border border-voltix-border">
+        <div className="flex flex-wrap items-center gap-1.5">
           {['All', 'Riyadh', 'Jeddah', 'Dubai', 'Al Majma’ah'].map((c) => (
             <button
               key={c}
+              type="button"
               onClick={() => setCity(c)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 city === c
-                  ? 'bg-voltix-primary text-voltix-bg font-bold'
-                  : 'bg-voltix-bg text-voltix-dim hover:text-white'
+                  ? 'bg-white text-voltix-primary font-semibold border border-voltix-border shadow-surface-sm'
+                  : 'text-voltix-muted hover:text-voltix-text'
               }`}
             >
               {c}
@@ -134,22 +136,25 @@ export const StationsListPage: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex items-center space-x-2 text-xs">
-          <span className="text-voltix-dim font-bold uppercase">Sort By:</span>
+        <div className="flex items-center gap-2 text-xs">
+          <label htmlFor="station-sort" className="text-voltix-muted font-medium">
+            Sort
+          </label>
           <select
+            id="station-sort"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="px-3 py-1.5 rounded-xl bg-voltix-bg border border-voltix-border text-slate-300 focus:outline-none text-xs"
+            className="px-2.5 py-1.5 rounded-lg bg-white border border-voltix-border text-voltix-text text-xs focus:outline-none focus:border-voltix-primary"
           >
-            <option value="rating">Highest Rated</option>
-            <option value="power">Highest Charging Speed (kW)</option>
-            <option value="price">Lowest Price ($/kWh)</option>
+            <option value="rating">Highest rated</option>
+            <option value="power">Fastest (kW)</option>
+            <option value="price">Lowest price</option>
           </select>
         </div>
       </div>
 
       {(route || loadingId) && (
-        <div className="h-[420px]">
+        <div className="h-[380px] rounded-xl overflow-hidden border border-voltix-border">
           <StationMap
             stations={displayedStations}
             selectedStation={selectedStation}
@@ -169,28 +174,68 @@ export const StationsListPage: React.FC = () => {
         </div>
       )}
 
-      {/* Grid of Stations */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {displayedStations.map((st) => (
-          <StationCard
-            key={st.id}
-            station={st}
-            isSelected={selectedStation?.id === st.id}
-            onSelect={handleOpenDetails}
-            onOpenDetails={handleOpenDetails}
-            onQuickCharge={canCharge ? handleQuickCharge : undefined}
-            onShowRoute={handleShowRoute}
-            routeLoading={loadingId === st.id}
-            routeSummary={route?.stationId === st.id ? route : null}
-          />
-        ))}
-      </div>
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div
+              key={n}
+              className="rounded-xl bg-white border border-voltix-border overflow-hidden animate-pulse"
+            >
+              <div className="h-36 bg-voltix-surface" />
+              <div className="p-4 space-y-2.5">
+                <div className="h-4 w-3/4 rounded bg-voltix-surface" />
+                <div className="h-3 w-1/2 rounded bg-voltix-surface" />
+                <div className="flex gap-2 pt-1">
+                  <div className="h-5 w-20 rounded bg-voltix-surface" />
+                  <div className="h-5 w-16 rounded bg-voltix-surface" />
+                </div>
+              </div>
+              <div className="px-4 py-3 border-t border-voltix-border flex justify-between">
+                <div className="h-4 w-24 rounded bg-voltix-surface" />
+                <div className="h-6 w-16 rounded bg-voltix-surface" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : displayedStations.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {displayedStations.map((st) => (
+            <StationCard
+              key={st.id}
+              station={st}
+              variant="grid"
+              isSelected={selectedStation?.id === st.id}
+              onSelect={handleOpenDetails}
+              onOpenDetails={handleOpenDetails}
+              onQuickCharge={canCharge ? handleQuickCharge : undefined}
+              onShowRoute={handleShowRoute}
+              routeLoading={loadingId === st.id}
+              routeSummary={route?.stationId === st.id ? route : null}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="p-10 rounded-xl bg-white border border-voltix-border text-center text-sm text-voltix-muted">
+          No charging stations match your current filters.
+        </div>
+      )}
 
       <StationDetailModal
         station={detailStation}
         onClose={() => setDetailStation(null)}
         onStartCharging={handleStartCharging}
-        onRefresh={() => fetchStations()}
+        onRefresh={fetchStations}
+        onShowRoute={handleShowRoute}
+        routeLoading={Boolean(detailStation && loadingId === detailStation.id)}
+        routeSummary={
+          detailStation && route?.stationId === detailStation.id
+            ? {
+                distanceKm: route.distanceKm,
+                durationMin: route.durationMin,
+                fallback: route.fallback,
+              }
+            : null
+        }
       />
     </div>
   );

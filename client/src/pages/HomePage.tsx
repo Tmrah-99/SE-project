@@ -1,22 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  Zap,
-  BatteryCharging,
-  Navigation2,
-  MapPin,
-  Leaf,
-  SlidersHorizontal,
-  Compass,
-  ArrowRight,
-  Shield,
-  Gauge,
-  Sparkles,
-} from 'lucide-react';
+import { Search, Compass, Zap, Map as MapIcon, List } from 'lucide-react';
 import { StationMap } from '../components/map/StationMap';
 import { StationCard } from '../components/station/StationCard';
 import { StationDetailModal } from '../components/station/StationDetailModal';
-import { TripPlannerModal } from '../components/trip/TripPlannerModal';
 import { useAuthStore } from '../store/authStore';
 import { useChargingStore } from '../store/chargingStore';
 import { useStationRoute } from '../hooks/useStationRoute';
@@ -24,18 +10,22 @@ import api from '../services/api';
 import { Station, Connector } from '../types';
 
 export const HomePage: React.FC = () => {
-  const { user, stats } = useAuthStore();
-  const { activeSession, openChargingModal } = useChargingStore();
+  const { user } = useAuthStore();
+  const { openChargingModal } = useChargingStore();
 
   const [stations, setStations] = useState<Station[]>([]);
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
   const [detailStation, setDetailStation] = useState<Station | null>(null);
-  const [tripModalOpen, setTripModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
   const [cityFilter, setCityFilter] = useState('All');
+  const [connectorType, setConnectorType] = useState('All');
   const [fastOnly, setFastOnly] = useState(false);
+  const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const { route, showRoute, clearRoute, loadingId } = useStationRoute(userLocation, setUserLocation);
+
+  const canCharge = !user || user.role === 'USER';
 
   const displayedStations = useMemo(() => {
     return [...stations].sort((a, b) => {
@@ -46,12 +36,13 @@ export const HomePage: React.FC = () => {
     });
   }, [stations]);
 
-  // Fetch stations
   const fetchStations = async (lat?: number, lng?: number) => {
     try {
       setLoading(true);
       const params: any = {};
+      if (searchQuery.trim()) params.q = searchQuery.trim();
       if (cityFilter !== 'All') params.city = cityFilter;
+      if (connectorType !== 'All') params.connectorType = connectorType;
       if (fastOnly) params.minPower = 150;
       if (lat && lng) {
         params.userLat = lat;
@@ -73,10 +64,14 @@ export const HomePage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchStations();
-  }, [cityFilter, fastOnly]);
+    fetchStations(userLocation?.lat, userLocation?.lng);
+  }, [cityFilter, connectorType, fastOnly]);
 
-  // Find nearest via browser geolocation
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchStations(userLocation?.lat, userLocation?.lng);
+  };
+
   const handleFindNearest = () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -86,7 +81,6 @@ export const HomePage: React.FC = () => {
           fetchStations(loc.lat, loc.lng);
         },
         () => {
-          // Fallback to Riyadh coordinates
           const defaultLoc = { lat: 24.7136, lng: 46.6753 };
           setUserLocation(defaultLoc);
           fetchStations(defaultLoc.lat, defaultLoc.lng);
@@ -97,14 +91,16 @@ export const HomePage: React.FC = () => {
 
   const handleStartCharging = (station: Station, connector: Connector) => {
     setDetailStation(null);
-    openChargingModal(station, connector);
+    void openChargingModal(station, connector);
   };
 
   const handleSelectStation = useCallback((station: Station) => {
     setSelectedStation(station);
+    setDetailStation(station);
   }, []);
 
   const handleOpenDetails = useCallback((station: Station) => {
+    setSelectedStation(station);
     setDetailStation(station);
   }, []);
 
@@ -128,251 +124,126 @@ export const HomePage: React.FC = () => {
     [openChargingModal],
   );
 
-  const carSoc = activeSession ? activeSession.currentSoc : 76;
-  const carRange = Math.round((carSoc / 100) * (user?.carRangeKm || 495));
-
-  const isDriver = user?.role === 'USER';
-  const isAdmin = user?.role === 'ADMIN';
-  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
-
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-
-      {/* ── HERO CARD: conditional on role ── */}
-
-      {isDriver && (
-        /* ── CAR OWNER: Vehicle Telemetry Card ── */
-        <div className="relative rounded-3xl bg-gradient-to-r from-voltix-card via-[#141D30] to-voltix-card border border-voltix-border p-6 sm:p-8 shadow-2xl overflow-hidden">
-          <div className="absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-voltix-primary/10 blur-3xl pointer-events-none" />
-          <div className="absolute left-1/3 -top-20 w-60 h-60 rounded-full bg-voltix-accent/10 blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left: Vehicle Model & SOC */}
-            <div className="lg:col-span-4 space-y-4">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-voltix-primary/20 text-voltix-primary border border-voltix-primary/30 uppercase tracking-widest inline-flex items-center space-x-1">
-                <Zap className="w-3.5 h-3.5 fill-voltix-primary" />
-                <span>Active Vehicle Profile</span>
-              </span>
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  {user?.carModel || 'Tesla Model 3 Long Range'}
-                </h1>
-                <p className="text-xs text-voltix-dim mt-1">
-                  Connected to Voltix Smart Hub • Plug Type: {user?.carConnector || 'CCS2 Combo'}
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="p-3.5 rounded-2xl bg-voltix-bg/80 border border-voltix-border">
-                  <span className="text-[10px] font-bold text-voltix-dim uppercase flex items-center space-x-1">
-                    <BatteryCharging className="w-3.5 h-3.5 text-voltix-primary" />
-                    <span>State of Charge</span>
-                  </span>
-                  <div className="flex items-baseline space-x-1 mt-1">
-                    <span className="text-2xl font-black text-white">{carSoc}%</span>
-                    <span className="text-xs text-voltix-dim">SOC</span>
-                  </div>
-                  <div className="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
-                    <div className="h-full bg-voltix-primary rounded-full transition-all duration-700" style={{ width: `${carSoc}%` }} />
-                  </div>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-voltix-bg/80 border border-voltix-border">
-                  <span className="text-[10px] font-bold text-voltix-dim uppercase flex items-center space-x-1">
-                    <Gauge className="w-3.5 h-3.5 text-voltix-accent" />
-                    <span>Estimated Range</span>
-                  </span>
-                  <div className="flex items-baseline space-x-1 mt-1">
-                    <span className="text-2xl font-black text-white">{carRange}</span>
-                    <span className="text-xs text-voltix-dim">km</span>
-                  </div>
-                  <p className="text-[10px] text-voltix-dim mt-2">~{(carRange * 0.621).toFixed(0)} miles remaining</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Center: Vehicle Visual */}
-            <div className="lg:col-span-5 flex flex-col items-center justify-center text-center">
-              <div className="relative w-full max-w-sm h-44 rounded-2xl flex items-center justify-center bg-gradient-to-b from-transparent to-voltix-bg/40 border border-voltix-border/40 p-4">
-                <img
-                  src="https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=800&q=80"
-                  alt="Electric Sedan"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover rounded-xl opacity-90 shadow-2xl"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F19] via-transparent to-transparent rounded-xl" />
-                <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs">
-                  <span className="text-slate-300 font-semibold flex items-center space-x-1">
-                    <Shield className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Battery Health: 98.4%</span>
-                  </span>
-                  <span className="text-voltix-primary font-bold">Ready to Drive</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right: Quick Actions */}
-            <div className="lg:col-span-3 flex flex-col justify-center space-y-3">
-              <button
-                onClick={handleFindNearest}
-                className="w-full py-3.5 px-4 rounded-2xl bg-voltix-primary hover:bg-voltix-primaryHover text-voltix-bg text-xs font-black uppercase tracking-wider shadow-glow-primary transition-all flex items-center justify-center space-x-2 group cursor-pointer"
-              >
-                <Compass className="w-4 h-4 fill-voltix-bg group-hover:rotate-45 transition-transform" />
-                <span>Find Nearest Fast Charger</span>
-              </button>
-              <button
-                onClick={() => setTripModalOpen(true)}
-                className="w-full py-3.5 px-4 rounded-2xl bg-voltix-card hover:bg-voltix-cardHover border border-voltix-border text-slate-200 text-xs font-bold tracking-wide transition-all flex items-center justify-center space-x-2 cursor-pointer"
-              >
-                <Navigation2 className="w-4 h-4 text-voltix-accent" />
-                <span>Smart EV Trip Planner</span>
-              </button>
-              {activeSession ? (
+    <div className="relative h-full w-full flex flex-col lg:flex-row overflow-hidden bg-voltix-bg">
+      {/* Left Compact Station Side List */}
+      <div
+        className={`relative z-20 w-full lg:w-[370px] shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-voltix-border flex flex-col ${
+          mobileView === 'list' ? 'h-full lg:h-full' : 'shrink-0 lg:h-full'
+        }`}
+      >
+        <div className="p-4 border-b border-voltix-border space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-base font-semibold text-voltix-text tracking-tight">
+              Charging stations
+            </h1>
+            <div className="flex items-center gap-1.5">
+              <div className="inline-flex lg:hidden rounded-lg bg-voltix-surface p-0.5 border border-voltix-border">
                 <button
-                  onClick={() => openChargingModal()}
-                  className="w-full py-3 px-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-center space-x-2 animate-pulse cursor-pointer"
+                  type="button"
+                  onClick={() => setMobileView('list')}
+                  className={`px-2 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                    mobileView === 'list'
+                      ? 'bg-white text-voltix-text shadow-surface-sm'
+                      : 'text-voltix-muted'
+                  }`}
                 >
-                  <Zap className="w-4 h-4 fill-emerald-400" />
-                  <span>Charging in Progress ({activeSession.currentSoc}%)</span>
+                  <List className="w-3 h-3" />
+                  <span>List</span>
                 </button>
-              ) : (
-                <div className="p-3 rounded-2xl bg-voltix-bg/50 border border-voltix-border/50 text-[11px] text-voltix-dim text-center">
-                  Select any station below to plug in &amp; simulate charging
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {(isAdmin || isSuperAdmin) && (
-        /* ── ADMIN / SUPER-ADMIN: Network Overview Card ── */
-        <div className="relative rounded-3xl bg-gradient-to-r from-voltix-card via-[#141D30] to-voltix-card border border-voltix-border p-6 sm:p-8 shadow-2xl overflow-hidden">
-          <div className="absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-voltix-accent/10 blur-3xl pointer-events-none" />
-          <div className="absolute left-1/4 -top-20 w-60 h-60 rounded-full bg-voltix-primary/10 blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center gap-8">
-            {/* Left: Greeting */}
-            <div className="flex-1 space-y-3">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-voltix-accent/20 text-voltix-accent border border-voltix-accent/30 uppercase tracking-widest inline-flex items-center space-x-1">
-                <Shield className="w-3.5 h-3.5" />
-                <span>{isSuperAdmin ? 'Super Admin Console' : 'Station Admin Console'}</span>
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                Welcome back, {user?.name?.split(' ')[0] || 'Admin'} 👋
-              </h1>
-              <p className="text-sm text-voltix-dim max-w-lg">
-                {isSuperAdmin
-                  ? 'Full platform control — manage all stations, admins, and platform-wide settings from your portal.'
-                  : 'Manage your assigned charging stations, review activity, and keep the network running smoothly.'}
-              </p>
-
-              {/* Stat pills */}
-              <div className="flex flex-wrap gap-3 pt-2">
-                {[
-                  { label: 'Stations', value: stations.length, color: 'text-voltix-primary', bg: 'bg-voltix-primary/10 border-voltix-primary/30' },
-                  { label: 'Sessions', value: stats?.totalSessions ?? 0, color: 'text-voltix-accent', bg: 'bg-voltix-accent/10 border-voltix-accent/30' },
-                  { label: 'Network', value: 'Online', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/30' },
-                ].map(({ label, value, color, bg }) => (
-                  <div key={label} className={`px-4 py-2 rounded-xl border ${bg} flex flex-col items-center min-w-[80px]`}>
-                    <span className={`text-xl font-black ${color}`}>{value}</span>
-                    <span className="text-[10px] text-voltix-dim uppercase tracking-wide">{label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right: Quick portals */}
-            <div className="flex flex-col space-y-3 w-full lg:w-64">
-              {isAdmin && (
-                <Link
-                  to="/admin"
-                  className="w-full py-3.5 px-4 rounded-2xl bg-voltix-primary hover:bg-voltix-primaryHover text-voltix-bg text-xs font-black uppercase tracking-wider shadow-glow-primary transition-all flex items-center justify-center space-x-2 group"
+                <button
+                  type="button"
+                  onClick={() => setMobileView('map')}
+                  className={`px-2 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                    mobileView === 'map'
+                      ? 'bg-white text-voltix-text shadow-surface-sm'
+                      : 'text-voltix-muted'
+                  }`}
                 >
-                  <Sparkles className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                  <span>Open Admin Dashboard</span>
-                </Link>
-              )}
-              {isSuperAdmin && (
-                <>
-                  <Link
-                    to="/super-admin"
-                    className="w-full py-3.5 px-4 rounded-2xl bg-voltix-primary hover:bg-voltix-primaryHover text-voltix-bg text-xs font-black uppercase tracking-wider shadow-glow-primary transition-all flex items-center justify-center space-x-2 group"
-                  >
-                    <Sparkles className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                    <span>Super Admin Portal</span>
-                  </Link>
-                  <Link
-                    to="/admin"
-                    className="w-full py-3.5 px-4 rounded-2xl bg-voltix-card hover:bg-voltix-cardHover border border-voltix-border text-slate-200 text-xs font-bold tracking-wide transition-all flex items-center justify-center space-x-2"
-                  >
-                    <Gauge className="w-4 h-4 text-voltix-accent" />
-                    <span>Station Admin View</span>
-                  </Link>
-                </>
-              )}
+                  <MapIcon className="w-3 h-3" />
+                  <span>Map</span>
+                </button>
+              </div>
               <button
+                type="button"
                 onClick={handleFindNearest}
-                className="w-full py-3 px-4 rounded-2xl bg-voltix-card hover:bg-voltix-cardHover border border-voltix-border text-slate-200 text-xs font-bold tracking-wide transition-all flex items-center justify-center space-x-2 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg bg-voltix-primarySoft text-voltix-primary hover:bg-[#DCF0E6] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                title="Sort by distance from your location"
               >
-                <MapPin className="w-4 h-4 text-voltix-primary" />
-                <span>Browse Network Map</span>
+                <Compass className="w-3.5 h-3.5" />
+                <span>Nearest</span>
               </button>
             </div>
           </div>
-        </div>
-      )}
 
-      {/* FILTER & CITY TABS */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center space-x-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-          {['All', 'Riyadh', 'Jeddah', 'Dubai', 'Al Majma’ah'].map((city) => (
+          <form onSubmit={handleSearchSubmit} className="relative">
+            <Search className="w-4 h-4 text-voltix-dim absolute left-3 top-2.5" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search station, street, or city..."
+              className="w-full pl-9 pr-3 py-2 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text placeholder-voltix-dim focus:outline-none focus:bg-white focus:border-voltix-primary"
+            />
+          </form>
+
+          <div className="flex items-center gap-1.5">
+            <select
+              aria-label="Filter by city"
+              value={cityFilter}
+              onChange={(e) => setCityFilter(e.target.value)}
+              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text focus:outline-none focus:border-voltix-primary"
+            >
+              <option value="All">All cities</option>
+              <option value="Riyadh">Riyadh</option>
+              <option value="Jeddah">Jeddah</option>
+              <option value="Dubai">Dubai</option>
+              <option value="Al Majma’ah">Al Majma’ah</option>
+            </select>
+
+            <select
+              aria-label="Filter by connector"
+              value={connectorType}
+              onChange={(e) => setConnectorType(e.target.value)}
+              className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text focus:outline-none focus:border-voltix-primary"
+            >
+              <option value="All">All plugs</option>
+              <option value="CCS2">CCS2</option>
+              <option value="TESLA_SUPERCHARGER">Tesla</option>
+              <option value="TYPE_2">Type 2</option>
+              <option value="CHAdeMO">CHAdeMO</option>
+            </select>
+
             <button
-              key={city}
-              onClick={() => setCityFilter(city)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                cityFilter === city
-                  ? 'bg-voltix-card text-voltix-primary border border-voltix-primary/50 shadow-glow-primary'
-                  : 'bg-voltix-bg text-voltix-dim hover:text-white border border-voltix-border'
+              type="button"
+              onClick={() => setFastOnly((v) => !v)}
+              aria-pressed={fastOnly}
+              title="150kW+ fast chargers only"
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 shrink-0 transition-colors ${
+                fastOnly
+                  ? 'bg-voltix-primary text-white border-voltix-primary'
+                  : 'bg-voltix-bg text-voltix-muted border-voltix-border hover:text-voltix-text'
               }`}
             >
-              {city}
+              <Zap className="w-3 h-3" />
+              <span>150kW+</span>
             </button>
-          ))}
-        </div>
-
-        <div className="flex items-center space-x-3 w-full sm:w-auto justify-end">
-          <button
-            onClick={() => setFastOnly(!fastOnly)}
-            className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
-              fastOnly
-                ? 'bg-voltix-primary/20 text-voltix-primary border-voltix-primary/50'
-                : 'bg-voltix-bg text-voltix-dim border-voltix-border hover:text-white'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>150kW+ Ultra Fast</span>
-          </button>
-        </div>
-      </div>
-
-      {/* MAIN SPLIT VIEW: STATIONS LIST & LIVE INTERACTIVE MAP */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        {/* Left Side: Station Cards Feed */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-voltix-dim">
-              Verified Stations ({displayedStations.length})
-            </span>
-            <span className="text-xs text-voltix-primary font-semibold">
-              Live Network Telemetry
-            </span>
           </div>
+        </div>
+
+        <div
+          className={`flex-1 overflow-y-auto p-3 space-y-2 ${
+            mobileView === 'map' ? 'hidden lg:block' : 'block'
+          }`}
+        >
+          <p className="px-1 text-[11px] font-medium text-voltix-dim tabular-nums">
+            {displayedStations.length} {displayedStations.length === 1 ? 'location' : 'locations'}
+          </p>
 
           {loading ? (
-            <div className="space-y-4">
-              {[1, 2, 3].map((n) => (
-                <div key={n} className="h-44 rounded-2xl bg-voltix-card animate-pulse border border-voltix-border" />
+            <div className="space-y-2">
+              {[1, 2, 3, 4].map((n) => (
+                <div key={n} className="h-20 rounded-xl bg-voltix-surface animate-pulse" />
               ))}
             </div>
           ) : displayedStations.length > 0 ? (
@@ -380,92 +251,63 @@ export const HomePage: React.FC = () => {
               <StationCard
                 key={st.id}
                 station={st}
+                variant="compact"
                 isSelected={selectedStation?.id === st.id}
                 onSelect={handleSelectStation}
                 onOpenDetails={handleOpenDetails}
-                onQuickCharge={isDriver || !user ? handleQuickCharge : undefined}
+                onQuickCharge={canCharge ? handleQuickCharge : undefined}
                 onShowRoute={handleShowRoute}
                 routeLoading={loadingId === st.id}
                 routeSummary={route?.stationId === st.id ? route : null}
               />
             ))
           ) : (
-            <div className="p-8 rounded-2xl bg-voltix-card border border-voltix-border text-center text-voltix-dim text-xs">
+            <div className="p-6 text-center text-xs text-voltix-dim">
               No charging stations match your active filters.
             </div>
           )}
         </div>
-
-        {/* Right Side: Leaflet Dark Interactive Map */}
-        <div className="lg:col-span-7 h-[750px] sticky top-24">
-          <StationMap
-            stations={displayedStations}
-            selectedStation={selectedStation}
-            onSelectStation={handleSelectStation}
-            onOpenDetails={handleOpenDetails}
-            onShowRoute={handleShowRoute}
-            onClearRoute={clearRoute}
-            route={route}
-            routeLoadingId={loadingId}
-            userLocation={userLocation}
-            center={selectedStation ? [selectedStation.lat, selectedStation.lng] : [24.7136, 46.6753]}
-          />
-        </div>
       </div>
 
-      {/* ECO IMPACT HIGHLIGHT BANNER */}
-      <div className="rounded-3xl bg-gradient-to-r from-emerald-950/40 via-voltix-card to-emerald-950/40 border border-emerald-500/20 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30 shrink-0">
-            <Leaf className="w-6 h-6 fill-emerald-400" />
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-white">
-              {isDriver ? 'Your Environmental Dividend' : 'Voltix Network Green Impact'}
-            </h3>
-            <p className="text-xs text-voltix-dim">
-              {isDriver
-                ? 'By charging with Voltix renewable hubs, you prevent tailpipe fossil emissions with every kWh.'
-                : 'Voltix stations deliver renewable-backed energy, accelerating Gulf EV transition and emissions reduction.'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-6 text-center">
-          <div>
-            <span className="text-[10px] font-bold text-voltix-dim uppercase">
-              {isDriver ? 'Total Energy' : 'Clean Power'}
-            </span>
-            <p className="text-xl font-black text-white">{stats?.totalKwhCharged ?? 0} <span className="text-xs text-voltix-dim">kWh</span></p>
-          </div>
-          <div className="w-px h-8 bg-voltix-border" />
-          <div>
-            <span className="text-[10px] font-bold text-voltix-dim uppercase">CO₂ Offset</span>
-            <p className="text-xl font-black text-emerald-400">+{stats?.totalCo2SavedKg ?? 0} <span className="text-xs text-emerald-500">kg</span></p>
-          </div>
-          <div className="w-px h-8 bg-voltix-border" />
-          <div>
-            <span className="text-[10px] font-bold text-voltix-dim uppercase">
-              {isDriver ? 'Tree Equivalency' : 'Network Health'}
-            </span>
-            <p className="text-xl font-black text-voltix-primary">
-              {isDriver ? `${stats?.treesEquivalent ?? 0} 🌳` : '100% Online'}
-            </p>
-          </div>
-        </div>
+      {/* Right Full-Height Daylight Map */}
+      <div
+        className={`${
+          mobileView === 'list'
+            ? 'absolute inset-0 z-10 lg:static lg:flex-1 lg:min-h-0'
+            : 'flex-1 min-h-0 relative z-10'
+        }`}
+      >
+        <StationMap
+          stations={displayedStations}
+          selectedStation={selectedStation}
+          onSelectStation={(st) => setSelectedStation(st)}
+          onOpenDetails={handleOpenDetails}
+          onShowRoute={handleShowRoute}
+          onClearRoute={clearRoute}
+          route={route}
+          routeLoadingId={loadingId}
+          userLocation={userLocation}
+          center={selectedStation ? [selectedStation.lat, selectedStation.lng] : [24.7136, 46.6753]}
+        />
       </div>
 
-      {/* MODALS */}
+      {/* Right Slide-Over Station Inspector */}
       <StationDetailModal
         station={detailStation}
         onClose={() => setDetailStation(null)}
         onStartCharging={handleStartCharging}
-        onRefresh={() => fetchStations()}
-      />
-
-      <TripPlannerModal
-        isOpen={tripModalOpen}
-        onClose={() => setTripModalOpen(false)}
+        onRefresh={() => fetchStations(userLocation?.lat, userLocation?.lng)}
+        onShowRoute={handleShowRoute}
+        routeLoading={Boolean(detailStation && loadingId === detailStation.id)}
+        routeSummary={
+          detailStation && route?.stationId === detailStation.id
+            ? {
+                distanceKm: route.distanceKm,
+                durationMin: route.durationMin,
+                fallback: route.fallback,
+              }
+            : null
+        }
       />
     </div>
   );
