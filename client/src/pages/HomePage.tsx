@@ -197,8 +197,17 @@ export const HomePage: React.FC = () => {
               <option value="All">All cities</option>
               <option value="Riyadh">Riyadh</option>
               <option value="Jeddah">Jeddah</option>
-              <option value="Dubai">Dubai</option>
+              <option value="Dammam">Dammam</option>
+              <option value="Al Khobar">Al Khobar</option>
+              <option value="Makkah">Makkah</option>
+              <option value="Madinah">Madinah</option>
+              <option value="Buraidah">Buraidah</option>
+              <option value="Al-Ahsa">Al-Ahsa</option>
+              <option value="Taif">Taif</option>
+              <option value="Abha">Abha</option>
               <option value="Al Majma’ah">Al Majma’ah</option>
+              <option value="Al-Quwayiyah">Al-Quwayiyah</option>
+              <option value="Dubai">Dubai</option>
             </select>
 
             <select

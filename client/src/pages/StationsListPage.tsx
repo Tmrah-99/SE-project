@@ -120,7 +120,22 @@ export const StationsListPage: React.FC = () => {
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 px-3 rounded-xl bg-voltix-surface border border-voltix-border">
         <div className="flex flex-wrap items-center gap-1.5">
-          {['All', 'Riyadh', 'Jeddah', 'Dubai', 'Al Majma’ah'].map((c) => (
+          {[
+            'All',
+            'Riyadh',
+            'Jeddah',
+            'Dammam',
+            'Al Khobar',
+            'Makkah',
+            'Madinah',
+            'Buraidah',
+            'Al-Ahsa',
+            'Taif',
+            'Abha',
+            'Al Majma’ah',
+            'Al-Quwayiyah',
+            'Dubai',
+          ].map((c) => (
             <button
               key={c}
               type="button"
