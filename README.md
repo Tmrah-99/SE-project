@@ -1,4 +1,4 @@
-# ⚡ Voltix — Intelligent EV Charging Network & Platform
+# ⚡ Solis — Intelligent EV Charging Network & Platform
 
 <div align="center">
 
