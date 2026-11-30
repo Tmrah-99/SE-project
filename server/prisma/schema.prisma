@@ -17,15 +17,19 @@ model User {
   carModel        String?
   carBatteryKwh   Float?            @default(75.0)
   carRangeKm      Float?            @default(450.0)
-  carConnector    String?           @default("CCS2")
-  isActive        Boolean           @default(true)
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  carConnector        String?           @default("CCS2")
+  isActive            Boolean           @default(true)
+  failedLoginAttempts Int               @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   managedStations Station[]         @relation("StationAdmin")
   sessions        ChargingSession[]
   reviews         Review[]
   favorites       Favorite[]
+  vehicles        Vehicle[]
+  activityLogs    ActivityLog[]
 }
 
 model Station {
@@ -139,4 +143,45 @@ model Favorite {
   createdAt DateTime @default(now())
 
   @@unique([userId, stationId])
+}
+
+model Vehicle {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  make          String
+  model         String
+  year          Int?
+  licensePlate  String
+  batteryKwh    Float    @default(75.0)
+  rangeKm       Float    @default(450.0)
+  connectorType String   @default("CCS2") // CCS2 | CHAdeMO | TYPE_2 | TESLA_SUPERCHARGER | GB_T
+  isPrimary     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorEmail String?
+  actorRole  String?
+  action     String
+  entityType String
+  entityId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+}
+
+model SystemSettings {
+  id                      String   @id @default("default")
+  platformName            String   @default("Voltix EV Network")
+  maintenanceBanner       String?
+  allowPublicRegistration Boolean  @default(true)
+  defaultPricePerKwh      Float    @default(0.28)
+  maxFailedLoginAttempts  Int      @default(5)
+  lockoutDurationMins     Int      @default(15)
+  sessionTimeoutMins      Int      @default(120)
+  updatedAt               DateTime @updatedAt
 }

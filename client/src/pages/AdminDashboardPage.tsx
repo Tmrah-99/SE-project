@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Building2, Plus, Star, MessageSquare, LayoutDashboard, List, RefreshCw } from 'lucide-react';
+import { Building2, Plus, Star, MessageSquare, LayoutDashboard, List, RefreshCw, Trash2 } from 'lucide-react';
 import api from '../services/api';
 import { Station, StationAnalytics } from '../types';
 import { StationFormModal } from '../components/station/StationFormModal';
@@ -102,6 +102,18 @@ export const AdminDashboardPage: React.FC = () => {
       }
     } catch {
       alert('Failed to post reply');
+    }
+  };
+
+  const handleDeleteReview = async (reviewId: string) => {
+    if (!window.confirm('Remove this driver review permanently?')) return;
+    try {
+      const res = await api.delete(`/reviews/${reviewId}`);
+      if (res.data.success) {
+        fetchAll(true);
+      }
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to delete review');
     }
   };
 
@@ -214,9 +226,19 @@ export const AdminDashboardPage: React.FC = () => {
                       <span className="font-bold text-xs text-slate-200">
                         {rev.user?.name} <span className="text-voltix-dim font-normal">· {rev.stationName}</span>
                       </span>
-                      <div className="flex items-center text-amber-400 text-xs">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 mr-1" />
-                        <span>{rev.rating} / 5</span>
+                      <div className="flex items-center space-x-2">
+                        <div className="flex items-center text-amber-400 text-xs">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 mr-1" />
+                          <span>{rev.rating} / 5</span>
+                        </div>
+                        <button
+                          onClick={() => handleDeleteReview(rev.id)}
+                          title="Remove inappropriate review"
+                          aria-label="Remove review"
+                          className="p-1 rounded-lg text-voltix-dim hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
                     <p className="text-xs text-slate-300 italic">"{rev.comment}"</p>

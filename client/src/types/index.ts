@@ -95,6 +95,7 @@ export interface ChargingSession {
   currentSoc: number;
   targetSoc: number;
   kwhDelivered: number;
+  pricePerKwh?: number | null;
   cost: number;
   co2SavedKg: number;
   chargingPowerKw: number;
@@ -117,6 +118,8 @@ export interface TripPlanResult {
   initialRangeKm: number;
   fullRangeKm: number;
   needsCharging: boolean;
+  unreachable?: boolean;
+  warning?: string | null;
   stopsCount: number;
   estimatedDrivingTimeMinutes: number;
   totalChargingTimeMinutes: number;
@@ -232,4 +235,43 @@ export interface PeriodicReport {
   summary: { period: string; sessions: number; energyKwh: number; revenue: number; co2SavedKg: number }[];
   rows: { period: string; stationId: string; stationName: string; sessions: number; energyKwh: number; revenue: number; co2SavedKg: number }[];
   totals: { sessions: number; energyKwh: number; revenue: number; co2SavedKg: number };
+}
+
+export interface Vehicle {
+  id: string;
+  userId: string;
+  make: string;
+  model: string;
+  year?: number | null;
+  licensePlate: string;
+  batteryKwh: number;
+  rangeKm: number;
+  connectorType: ConnectorType;
+  isPrimary: boolean;
+  createdAt?: string;
+}
+
+export interface ActivityLogEntry {
+  id: string;
+  actorId?: string | null;
+  actorEmail?: string | null;
+  actorRole?: string | null;
+  action: string;
+  entityType: string;
+  entityId?: string | null;
+  details?: string | null;
+  createdAt: string;
+  actor?: { id: string; name: string; email: string; role: string } | null;
+}
+
+export interface SystemSettings {
+  id: string;
+  platformName: string;
+  maintenanceBanner?: string | null;
+  allowPublicRegistration: boolean;
+  defaultPricePerKwh: number;
+  maxFailedLoginAttempts: number;
+  lockoutDurationMins: number;
+  sessionTimeoutMins: number;
+  updatedAt?: string;
 }

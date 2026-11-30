@@ -22,17 +22,36 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, logout, demoLogin } = useAuthStore();
-  const { activeSession, openChargingModal } = useChargingStore();
+  const { activeSession, openChargingModal, clearActiveSession, fetchActiveSession } = useChargingStore();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
 
   const handleRoleSwitch = async (role: 'superadmin' | 'admin' | 'user') => {
     setRoleSwitcherOpen(false);
+    clearActiveSession();
     await demoLogin(role);
-    if (role === 'superadmin') navigate('/super-admin');
-    else if (role === 'admin') navigate('/admin');
-    else navigate('/');
+    if (role === 'user') {
+      void fetchActiveSession();
+      navigate('/');
+    } else if (role === 'superadmin') {
+      navigate('/super-admin');
+    } else {
+      navigate('/admin');
+    }
   };
+
+  const handleLogout = async () => {
+    clearActiveSession();
+    await logout();
+    navigate('/login');
+  };
+
+  const profileDestination =
+    user?.role === 'SUPER_ADMIN'
+      ? '/super-admin'
+      : user?.role === 'ADMIN'
+      ? '/admin'
+      : '/eco-impact';
 
   const isDriver = user?.role === 'USER';
 
@@ -191,9 +210,9 @@ export const Navbar: React.FC = () => {
             {isAuthenticated ? (
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => navigate('/eco-impact')}
+                  onClick={() => navigate(profileDestination)}
                   className="flex items-center space-x-2 p-1.5 rounded-lg bg-voltix-card hover:bg-voltix-cardHover border border-voltix-border transition-all"
-                  title="My Garage & Profile"
+                  title={isDriver ? 'My Garage & Profile' : 'Open Management Portal'}
                 >
                   <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-voltix-primary/30 to-voltix-accent/30 flex items-center justify-center text-xs font-bold text-voltix-text border border-voltix-primary/40 overflow-hidden">
                     {user?.avatar ? (
@@ -207,7 +226,7 @@ export const Navbar: React.FC = () => {
                   </span>
                 </button>
                 <button
-                  onClick={logout}
+                  onClick={handleLogout}
                   className="p-1.5 text-voltix-dim hover:text-red-400 rounded-lg hover:bg-voltix-card transition-all"
                   title="Sign Out"
                 >

@@ -1,6 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../types';
+import { recordActivity } from '../services/activityLog';
 
 export const addReview = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
   try {
@@ -65,11 +66,51 @@ export const replyToReview = async (req: AuthenticatedRequest, res: Response, ne
       },
     });
 
+    await recordActivity({
+      actor: req.user,
+      action: 'REVIEW_REPLIED',
+      entityType: 'REVIEW',
+      entityId: reviewId,
+      details: `Replied to review on station ${review.station.name}`,
+    });
+
     return res.json({
       success: true,
       message: 'Manager reply submitted',
       review: updated,
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const deleteReview = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  try {
+    if (!req.user) return res.status(401).json({ success: false, message: 'Unauthorized' });
+
+    const { reviewId } = req.params;
+    const review = await prisma.review.findUnique({
+      where: { id: reviewId },
+      include: { station: true },
+    });
+
+    if (!review) return res.status(404).json({ success: false, message: 'Review not found.' });
+
+    if (req.user.role !== 'SUPER_ADMIN' && review.station.adminId !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Forbidden: not station manager.' });
+    }
+
+    await prisma.review.delete({ where: { id: reviewId } });
+
+    await recordActivity({
+      actor: req.user,
+      action: 'REVIEW_DELETED',
+      entityType: 'REVIEW',
+      entityId: reviewId,
+      details: `Removed review on station ${review.station.name}`,
+    });
+
+    return res.json({ success: true, message: 'Review removed successfully.' });
   } catch (err) {
     next(err);
   }

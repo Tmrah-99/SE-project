@@ -4,9 +4,9 @@ import { AuthUser } from '../types';
 const JWT_SECRET = process.env.JWT_SECRET || 'voltix_ultra_secure_jwt_token_secret_key_2026_super_charged';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
-export const generateToken = (user: AuthUser): string => {
+export const generateToken = (user: AuthUser, expiresInMinutes?: number): string => {
   const options: SignOptions = {
-    expiresIn: JWT_EXPIRES_IN as any,
+    expiresIn: expiresInMinutes ? `${expiresInMinutes}m` : (JWT_EXPIRES_IN as any),
   };
 
   return jwt.sign(

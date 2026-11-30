@@ -3,13 +3,16 @@ import { StationMap } from '../components/map/StationMap';
 import { StationCard } from '../components/station/StationCard';
 import { StationDetailModal } from '../components/station/StationDetailModal';
 import { useChargingStore } from '../store/chargingStore';
+import { useAuthStore } from '../store/authStore';
 import { useStationRoute } from '../hooks/useStationRoute';
 import api from '../services/api';
 import { Station, Connector } from '../types';
 import { Search, Compass } from 'lucide-react';
 
 export const ExplorePage: React.FC = () => {
+  const { user } = useAuthStore();
   const { openChargingModal } = useChargingStore();
+  const canCharge = !user || user.role === 'USER';
   const [stations, setStations] = useState<Station[]>([]);
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
   const [detailStation, setDetailStation] = useState<Station | null>(null);
@@ -100,10 +103,12 @@ export const ExplorePage: React.FC = () => {
 
   const handleQuickCharge = useCallback(
     (station: Station) => {
-      const defaultConn = station.connectors?.[0];
-      if (!defaultConn) return;
+      const availableConn =
+        station.connectors?.find((c) => c.status !== 'OUT_OF_SERVICE' && c.availableCount > 0) ||
+        station.connectors?.[0];
+      if (!availableConn) return;
       setDetailStation(null);
-      openChargingModal(station, defaultConn);
+      void openChargingModal(station, availableConn);
     },
     [openChargingModal],
   );
@@ -176,7 +181,7 @@ export const ExplorePage: React.FC = () => {
               isSelected={selectedStation?.id === st.id}
               onSelect={handleSelectStation}
               onOpenDetails={handleOpenDetails}
-              onQuickCharge={handleQuickCharge}
+              onQuickCharge={canCharge ? handleQuickCharge : undefined}
               onShowRoute={handleShowRoute}
               routeLoading={loadingId === st.id}
               routeSummary={route?.stationId === st.id ? route : null}

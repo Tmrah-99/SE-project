@@ -7,6 +7,7 @@ import favoriteRoutes from './favorite.routes';
 import tripRoutes from './trip.routes';
 import adminRoutes from './admin.routes';
 import superadminRoutes from './superadmin.routes';
+import vehicleRoutes from './vehicle.routes';
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use('/favorites', favoriteRoutes);
 router.use('/trip', tripRoutes);
 router.use('/admin', adminRoutes);
 router.use('/superadmin', superadminRoutes);
+router.use('/vehicles', vehicleRoutes);
 
 export default router;

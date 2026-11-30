@@ -5,6 +5,9 @@ import { UserRole } from '../src/types';
 export { prisma };
 
 export const resetDb = async () => {
+  await prisma.activityLog.deleteMany();
+  await prisma.vehicle.deleteMany();
+  await prisma.systemSettings.deleteMany();
   await prisma.favorite.deleteMany();
   await prisma.review.deleteMany();
   await prisma.chargingSession.deleteMany();

@@ -7,6 +7,9 @@ async function main() {
   console.log('⚡ Starting Voltix database seeding...');
 
   // Clean existing data
+  await prisma.activityLog.deleteMany();
+  await prisma.vehicle.deleteMany();
+  await prisma.systemSettings.deleteMany();
   await prisma.favorite.deleteMany();
   await prisma.review.deleteMany();
   await prisma.chargingSession.deleteMany();
@@ -413,6 +416,85 @@ async function main() {
       },
     });
   }
+
+  // 6. Seed Driver Vehicles (S1-05)
+  console.log('🚗 Seeding driver vehicles...');
+  await prisma.vehicle.createMany({
+    data: [
+      {
+        userId: carOwnerFahad.id,
+        make: 'Tesla',
+        model: 'Model 3 Long Range',
+        year: 2025,
+        licensePlate: 'KSA 4421',
+        batteryKwh: 75.0,
+        rangeKm: 495,
+        connectorType: 'CCS2',
+        isPrimary: true,
+      },
+      {
+        userId: carOwnerFahad.id,
+        make: 'Lucid',
+        model: 'Air Touring',
+        year: 2026,
+        licensePlate: 'RUH 8810',
+        batteryKwh: 92.0,
+        rangeKm: 650,
+        connectorType: 'CCS2',
+        isPrimary: false,
+      },
+      {
+        userId: carOwnerSarah.id,
+        make: 'Hyundai',
+        model: 'Ioniq 5 AWD',
+        year: 2025,
+        licensePlate: 'JED 3190',
+        batteryKwh: 77.4,
+        rangeKm: 450,
+        connectorType: 'CCS2',
+        isPrimary: true,
+      },
+    ],
+  });
+
+  // 7. Seed Default System Settings & Initial Audit Trail (S3-02)
+  console.log('⚙️ Seeding system settings & activity logs...');
+  await prisma.systemSettings.upsert({
+    where: { id: 'default' },
+    update: {},
+    create: {
+      id: 'default',
+      platformName: 'Voltix EV Network',
+      allowPublicRegistration: true,
+      defaultPricePerKwh: 0.28,
+      maxFailedLoginAttempts: 5,
+      lockoutDurationMins: 15,
+      sessionTimeoutMins: 120,
+    },
+  });
+
+  await prisma.activityLog.createMany({
+    data: [
+      {
+        actorId: superAdmin.id,
+        actorEmail: superAdmin.email,
+        actorRole: superAdmin.role,
+        action: 'SYSTEM_INITIALIZED',
+        entityType: 'SYSTEM',
+        entityId: 'default',
+        details: 'Initialized Voltix EV Network platform and default security policies',
+      },
+      {
+        actorId: adminRiyadh.id,
+        actorEmail: adminRiyadh.email,
+        actorRole: adminRiyadh.role,
+        action: 'STATION_CREATED',
+        entityType: 'STATION',
+        entityId: stationKAFD.id,
+        details: `Provisioned flagship station "${stationKAFD.name}" (Riyadh)`,
+      },
+    ],
+  });
 
   console.log('✅ Voltix database seed completed successfully!');
   console.log('Credentials:');

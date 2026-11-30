@@ -20,6 +20,7 @@ import {
   isWithinOperatingHours,
   validateAvailabilityOverride,
 } from '../services/stationRules';
+import { recordActivity } from '../services/activityLog';
 
 const DEFAULT_STATION_IMAGE =
   'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=1200&q=80';
@@ -62,18 +63,11 @@ export const getStations = async (req: Request, res: Response, next: NextFunctio
       where.is24Hours = true;
     }
 
-    if (connectorType) {
+    if (connectorType || minPower) {
       where.connectors = {
         some: {
-          type: String(connectorType),
-        },
-      };
-    }
-
-    if (minPower) {
-      where.connectors = {
-        some: {
-          powerKw: { gte: parseFloat(String(minPower)) },
+          ...(connectorType && { type: String(connectorType) }),
+          ...(minPower && { powerKw: { gte: parseFloat(String(minPower)) } }),
         },
       };
     }
@@ -83,7 +77,12 @@ export const getStations = async (req: Request, res: Response, next: NextFunctio
       include: {
         connectors: true,
         reviews: {
-          select: { rating: true },
+          include: {
+            user: {
+              select: { id: true, name: true, avatar: true, carModel: true },
+            },
+          },
+          orderBy: { createdAt: 'desc' },
         },
       },
       orderBy: { createdAt: 'desc' },
@@ -348,6 +347,14 @@ export const createStation = async (req: AuthenticatedRequest, res: Response, ne
       include: { connectors: true },
     });
 
+    await recordActivity({
+      actor: req.user,
+      action: 'STATION_CREATED',
+      entityType: 'STATION',
+      entityId: station.id,
+      details: `Created station "${station.name}" (${station.city})`,
+    });
+
     return res.status(201).json({ success: true, message: 'Station created successfully!', station });
   } catch (err) {
     next(err);
@@ -457,6 +464,14 @@ export const updateStation = async (req: AuthenticatedRequest, res: Response, ne
       return withConnectors(tx, existing.id);
     });
 
+    await recordActivity({
+      actor: req.user,
+      action: 'STATION_UPDATED',
+      entityType: 'STATION',
+      entityId: existing.id,
+      details: `Updated station "${updated?.name ?? existing.name}"`,
+    });
+
     return res.json({ success: true, message: 'Station updated successfully', station: updated });
   } catch (err) {
     next(err);
@@ -477,6 +492,13 @@ export const deleteStation = async (req: AuthenticatedRequest, res: Response, ne
     }
 
     await prisma.station.delete({ where: { id: existing.id } });
+    await recordActivity({
+      actor: req.user,
+      action: 'STATION_DELETED',
+      entityType: 'STATION',
+      entityId: existing.id,
+      details: `Deleted station "${existing.name}" (${existing.city})`,
+    });
     return res.json({ success: true, message: 'Station deleted successfully' });
   } catch (err) {
     next(err);
@@ -496,6 +518,14 @@ export const updateStationStatus = async (req: AuthenticatedRequest, res: Respon
       where: { id: existing.id },
       data: maintenanceFields(status, existing.maintenanceSince),
       include: { connectors: true },
+    });
+
+    await recordActivity({
+      actor: req.user,
+      action: 'STATION_STATUS_CHANGED',
+      entityType: 'STATION',
+      entityId: existing.id,
+      details: `Changed "${existing.name}" status to ${status}`,
     });
 
     return res.json({ success: true, message: `Station status changed to ${status}`, station: updated });
@@ -540,6 +570,16 @@ export const setMaintenanceMode = async (req: AuthenticatedRequest, res: Respons
       return withConnectors(tx, existing.id);
     });
 
+    await recordActivity({
+      actor: req.user,
+      action: enabled ? 'STATION_MAINTENANCE_ON' : 'STATION_MAINTENANCE_OFF',
+      entityType: 'STATION',
+      entityId: existing.id,
+      details: enabled
+        ? `Put "${existing.name}" in maintenance (${reason || 'Scheduled maintenance'})`
+        : `Returned "${existing.name}" to service`,
+    });
+
     return res.json({
       success: true,
       message: enabled
@@ -579,6 +619,14 @@ export const updateStationOperations = async (req: AuthenticatedRequest, res: Re
       where: { id: existing.id },
       data: { ...fields, ...(operatingDays && { operatingDays: operatingDays.join(',') }) },
       include: { connectors: true },
+    });
+
+    await recordActivity({
+      actor: req.user,
+      action: 'STATION_OPERATIONS_UPDATED',
+      entityType: 'STATION',
+      entityId: existing.id,
+      details: `Updated schedule/limits for "${existing.name}"`,
     });
 
     return res.json({
@@ -626,6 +674,14 @@ export const overrideConnectorAvailability = async (req: AuthenticatedRequest, r
       return withConnectors(tx, existing.id);
     });
 
+    await recordActivity({
+      actor: req.user,
+      action: 'CONNECTOR_OVERRIDE',
+      entityType: 'CONNECTOR',
+      entityId: connector.id,
+      details: `Set ${connector.type} on "${existing.name}" to ${status} (${availableCount}/${connector.totalCount} free)`,
+    });
+
     return res.json({
       success: true,
       message:
@@ -665,6 +721,14 @@ export const updateStationPricing = async (req: AuthenticatedRequest, res: Respo
         }
       }
       return withConnectors(tx, existing.id);
+    });
+
+    await recordActivity({
+      actor: req.user,
+      action: 'STATION_PRICING_UPDATED',
+      entityType: 'STATION',
+      entityId: existing.id,
+      details: `Updated tariff pricing for "${existing.name}"`,
     });
 
     return res.json({

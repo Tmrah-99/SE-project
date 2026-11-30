@@ -95,12 +95,16 @@ export const RegisterPage: React.FC = () => {
               <input
                 type="password"
                 required
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Min 8 chars, letters & numbers"
                 className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-voltix-bg border border-voltix-border text-xs text-white placeholder-voltix-dim focus:outline-none focus:border-voltix-primary"
               />
             </div>
+            <p className="text-[10px] text-voltix-dim">
+              Must be at least 8 characters and include both a letter and a number.
+            </p>
           </div>
 
           <div className="space-y-1">

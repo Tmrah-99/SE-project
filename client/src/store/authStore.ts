@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import api from '../services/api';
-import { User, UserRole, UserStats } from '../types';
+import { User, UserStats } from '../types';
+
+const LOGGED_OUT_KEY = 'voltix_explicit_logout';
 
 interface AuthState {
   user: User | null;
@@ -11,7 +13,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<boolean>;
   register: (data: any) => Promise<boolean>;
   demoLogin: (role: 'superadmin' | 'admin' | 'user') => Promise<boolean>;
-  logout: () => void;
+  logout: () => Promise<void>;
   fetchProfile: () => Promise<void>;
   updateProfile: (data: Partial<User>) => Promise<boolean>;
   initAuth: () => Promise<void>;
@@ -26,8 +28,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   initAuth: async () => {
     const token = localStorage.getItem('voltix_token');
+    const explicitLogout = sessionStorage.getItem(LOGGED_OUT_KEY) === '1';
+
     if (!token) {
-      // Auto-login as demo user by default so user can immediately test the dashboard!
+      if (explicitLogout) {
+        set({ isLoading: false, isAuthenticated: false, user: null, stats: null });
+        return;
+      }
+
+      // First visit convenience: sign in as demo driver so evaluators can explore immediately
       try {
         const res = await api.get('/auth/demo/user');
         if (res.data.success) {
@@ -41,8 +50,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           get().fetchProfile();
           return;
         }
-      } catch (e) {
-        // Fallback
+      } catch {
+        // Fallback to guest
       }
       set({ isLoading: false, isAuthenticated: false, user: null });
       return;
@@ -58,25 +67,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isLoading: false,
         });
       } else {
-        get().logout();
+        localStorage.removeItem('voltix_token');
+        set({ user: null, token: null, isAuthenticated: false, isLoading: false, stats: null });
       }
-    } catch (err) {
-      // If token failed, try demo user login
-      try {
-        const res = await api.get('/auth/demo/user');
-        if (res.data.success) {
-          localStorage.setItem('voltix_token', res.data.token);
-          set({
-            user: res.data.user,
-            token: res.data.token,
-            isAuthenticated: true,
-            isLoading: false,
-          });
-          get().fetchProfile();
-          return;
-        }
-      } catch (e) {}
-      get().logout();
+    } catch {
+      localStorage.removeItem('voltix_token');
+      set({ user: null, token: null, isAuthenticated: false, isLoading: false, stats: null });
     }
   },
 
@@ -85,6 +81,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ isLoading: true });
       const res = await api.post('/auth/login', { email, password });
       if (res.data.success) {
+        sessionStorage.removeItem(LOGGED_OUT_KEY);
         localStorage.setItem('voltix_token', res.data.token);
         set({
           user: res.data.user,
@@ -107,6 +104,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ isLoading: true });
       const res = await api.post('/auth/register', data);
       if (res.data.success) {
+        sessionStorage.removeItem(LOGGED_OUT_KEY);
         localStorage.setItem('voltix_token', res.data.token);
         set({
           user: res.data.user,
@@ -129,6 +127,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ isLoading: true });
       const res = await api.get(`/auth/demo/${role}`);
       if (res.data.success) {
+        sessionStorage.removeItem(LOGGED_OUT_KEY);
         localStorage.setItem('voltix_token', res.data.token);
         set({
           user: res.data.user,
@@ -146,7 +145,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  logout: () => {
+  logout: async () => {
+    const token = localStorage.getItem('voltix_token');
+    if (token) {
+      try {
+        await api.post('/auth/logout');
+      } catch {
+        // Proceed with client logout even if token expired
+      }
+    }
+    sessionStorage.setItem(LOGGED_OUT_KEY, '1');
     localStorage.removeItem('voltix_token');
     set({
       user: null,
@@ -181,7 +189,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return true;
       }
       return false;
-    } catch (err) {
+    } catch {
       return false;
     }
   },

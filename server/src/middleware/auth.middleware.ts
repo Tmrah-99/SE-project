@@ -1,8 +1,9 @@
 import { Response, NextFunction } from 'express';
 import { AuthenticatedRequest, UserRole } from '../types';
 import { verifyToken } from '../utils/jwt';
+import { prisma } from '../config/prisma';
 
-export const authenticate = (
+export const authenticate = async (
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
@@ -20,7 +21,33 @@ export const authenticate = (
 
   try {
     const decoded = verifyToken(token);
-    req.user = decoded;
+
+    // Verify account is still active and reflect latest role from database (S3-01)
+    const dbUser = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: { id: true, email: true, name: true, role: true, isActive: true, lockedUntil: true },
+    });
+
+    if (!dbUser || !dbUser.isActive) {
+      return res.status(401).json({
+        success: false,
+        message: 'Account is deactivated or no longer exists.',
+      });
+    }
+
+    if (dbUser.lockedUntil && dbUser.lockedUntil > new Date()) {
+      return res.status(423).json({
+        success: false,
+        message: 'Account is temporarily locked due to failed login attempts.',
+      });
+    }
+
+    req.user = {
+      id: dbUser.id,
+      email: dbUser.email,
+      name: dbUser.name,
+      role: dbUser.role as UserRole,
+    };
     next();
   } catch (err) {
     return res.status(401).json({

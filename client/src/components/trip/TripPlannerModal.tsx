@@ -9,6 +9,7 @@ import {
   MapPin,
   CheckCircle2,
   Sparkles,
+  AlertTriangle,
 } from 'lucide-react';
 import api from '../../services/api';
 import { TripPlanResult } from '../../types';
@@ -225,11 +226,22 @@ export const TripPlannerModal: React.FC<TripPlannerModalProps> = ({ isOpen, onCl
               </div>
               <div className="p-3 rounded-2xl bg-voltix-card border border-voltix-border">
                 <span className="text-[10px] font-bold text-voltix-dim uppercase">Charging Stops</span>
-                <p className={`text-lg font-black mt-0.5 ${result.stopsCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
-                  {result.stopsCount > 0 ? `${result.stopsCount} stop (${result.totalChargingTimeMinutes}m)` : '0 stops needed'}
+                <p className={`text-lg font-black mt-0.5 ${result.unreachable ? 'text-rose-400' : result.stopsCount > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                  {result.stopsCount > 0
+                    ? `${result.stopsCount} stop (${result.totalChargingTimeMinutes}m)`
+                    : result.unreachable
+                    ? 'Range warning'
+                    : '0 stops needed'}
                 </p>
               </div>
             </div>
+
+            {result.warning && (
+              <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-start space-x-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+                <span>{result.warning}</span>
+              </div>
+            )}
 
             {/* Stops Itinerary */}
             {result.recommendedStops.length > 0 ? (
@@ -269,12 +281,12 @@ export const TripPlannerModal: React.FC<TripPlannerModalProps> = ({ isOpen, onCl
                   </div>
                 ))}
               </div>
-            ) : (
+            ) : !result.unreachable ? (
               <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold text-center flex items-center justify-center space-x-2">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Non-stop journey! Your vehicle has sufficient range to reach destination directly.</span>
               </div>
-            )}
+            ) : null}
           </div>
         )}
       </div>

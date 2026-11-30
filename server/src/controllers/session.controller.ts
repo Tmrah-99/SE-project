@@ -192,7 +192,7 @@ export const stopSession = async (req: AuthenticatedRequest, res: Response, next
         powerKw: completed.connector.powerKw,
         durationMinutes: Math.round((new Date().getTime() - new Date(completed.startTime).getTime()) / 60000) || 28,
         kwhDelivered: completed.kwhDelivered,
-        pricePerKwh: completed.connector.pricePerKwh,
+        pricePerKwh: price,
         totalCost: completed.cost,
         co2SavedKg: completed.co2SavedKg,
         endSoc: completed.currentSoc,

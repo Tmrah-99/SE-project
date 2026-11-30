@@ -222,7 +222,9 @@ const StationMarker = React.memo(function StationMarker({
               className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
                 station.status === 'AVAILABLE'
                   ? 'bg-emerald-500/20 text-emerald-400'
-                  : 'bg-amber-500/20 text-amber-400'
+                  : station.status === 'BUSY'
+                  ? 'bg-amber-500/20 text-amber-400'
+                  : 'bg-rose-500/20 text-rose-300'
               }`}
             >
               {station.status}
@@ -230,7 +232,20 @@ const StationMarker = React.memo(function StationMarker({
           </div>
 
           <h4 className="font-bold text-sm text-slate-100 line-clamp-1 mb-1">{station.name}</h4>
-          <p className="text-[11px] text-voltix-dim line-clamp-1 mb-3">{station.address}</p>
+          <p className="text-[11px] text-voltix-dim line-clamp-1 mb-2">
+            {station.address}
+            {station.distanceKm !== null && station.distanceKm !== undefined && (
+              <span className="text-voltix-accent font-semibold"> · {station.distanceKm} km away</span>
+            )}
+          </p>
+
+          {(station.isOpenNow === false || (station.status === 'MAINTENANCE' && station.maintenanceReason)) && (
+            <div className="mb-2 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300">
+              {station.status === 'MAINTENANCE' && station.maintenanceReason
+                ? `Maintenance: ${station.maintenanceReason}`
+                : 'Closed now (outside operating hours)'}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2 text-[11px] py-2 border-y border-voltix-border/60 mb-3 text-voltix-muted">
             <div className="flex items-center space-x-1">
@@ -412,7 +427,7 @@ export const StationMap: React.FC<StationMapProps> = ({
       </MapContainer>
 
       {route && (
-        <div className="absolute top-3 left-3 z-[400] max-w-[240px] rounded-xl bg-[#0F1626]/95 border border-blue-400/40 text-slate-100 shadow-2xl backdrop-blur-md p-3">
+        <div className="absolute top-3 right-3 z-[400] max-w-[240px] rounded-xl bg-[#0F1626]/95 border border-blue-400/40 text-slate-100 shadow-2xl backdrop-blur-md p-3">
           <div className="text-[10px] font-bold uppercase tracking-wider text-blue-300">
             {route.fallback ? 'Straight-line estimate' : 'Driving route'}
           </div>

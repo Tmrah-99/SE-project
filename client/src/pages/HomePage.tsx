@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Zap,
   BatteryCharging,
@@ -117,10 +118,12 @@ export const HomePage: React.FC = () => {
 
   const handleQuickCharge = useCallback(
     (station: Station) => {
-      const defaultConn = station.connectors?.[0];
-      if (!defaultConn) return;
+      const availableConn =
+        station.connectors?.find((c) => c.status !== 'OUT_OF_SERVICE' && c.availableCount > 0) ||
+        station.connectors?.[0];
+      if (!availableConn) return;
       setDetailStation(null);
-      openChargingModal(station, defaultConn);
+      void openChargingModal(station, availableConn);
     },
     [openChargingModal],
   );
@@ -281,30 +284,30 @@ export const HomePage: React.FC = () => {
             {/* Right: Quick portals */}
             <div className="flex flex-col space-y-3 w-full lg:w-64">
               {isAdmin && (
-                <a
-                  href="/admin"
+                <Link
+                  to="/admin"
                   className="w-full py-3.5 px-4 rounded-2xl bg-voltix-primary hover:bg-voltix-primaryHover text-voltix-bg text-xs font-black uppercase tracking-wider shadow-glow-primary transition-all flex items-center justify-center space-x-2 group"
                 >
                   <Sparkles className="w-4 h-4 group-hover:scale-110 transition-transform" />
                   <span>Open Admin Dashboard</span>
-                </a>
+                </Link>
               )}
               {isSuperAdmin && (
                 <>
-                  <a
-                    href="/super-admin"
+                  <Link
+                    to="/super-admin"
                     className="w-full py-3.5 px-4 rounded-2xl bg-voltix-primary hover:bg-voltix-primaryHover text-voltix-bg text-xs font-black uppercase tracking-wider shadow-glow-primary transition-all flex items-center justify-center space-x-2 group"
                   >
                     <Sparkles className="w-4 h-4 group-hover:scale-110 transition-transform" />
                     <span>Super Admin Portal</span>
-                  </a>
-                  <a
-                    href="/admin"
+                  </Link>
+                  <Link
+                    to="/admin"
                     className="w-full py-3.5 px-4 rounded-2xl bg-voltix-card hover:bg-voltix-cardHover border border-voltix-border text-slate-200 text-xs font-bold tracking-wide transition-all flex items-center justify-center space-x-2"
                   >
                     <Gauge className="w-4 h-4 text-voltix-accent" />
                     <span>Station Admin View</span>
-                  </a>
+                  </Link>
                 </>
               )}
               <button
@@ -380,7 +383,7 @@ export const HomePage: React.FC = () => {
                 isSelected={selectedStation?.id === st.id}
                 onSelect={handleSelectStation}
                 onOpenDetails={handleOpenDetails}
-                onQuickCharge={handleQuickCharge}
+                onQuickCharge={isDriver || !user ? handleQuickCharge : undefined}
                 onShowRoute={handleShowRoute}
                 routeLoading={loadingId === st.id}
                 routeSummary={route?.stationId === st.id ? route : null}
@@ -433,12 +436,12 @@ export const HomePage: React.FC = () => {
             <span className="text-[10px] font-bold text-voltix-dim uppercase">
               {isDriver ? 'Total Energy' : 'Clean Power'}
             </span>
-            <p className="text-xl font-black text-white">{stats?.totalKwhCharged || (isDriver ? 138.2 : 2480)} <span className="text-xs text-voltix-dim">kWh</span></p>
+            <p className="text-xl font-black text-white">{stats?.totalKwhCharged ?? 0} <span className="text-xs text-voltix-dim">kWh</span></p>
           </div>
           <div className="w-px h-8 bg-voltix-border" />
           <div>
             <span className="text-[10px] font-bold text-voltix-dim uppercase">CO₂ Offset</span>
-            <p className="text-xl font-black text-emerald-400">+{stats?.totalCo2SavedKg || (isDriver ? 62.1 : 1090)} <span className="text-xs text-emerald-500">kg</span></p>
+            <p className="text-xl font-black text-emerald-400">+{stats?.totalCo2SavedKg ?? 0} <span className="text-xs text-emerald-500">kg</span></p>
           </div>
           <div className="w-px h-8 bg-voltix-border" />
           <div>
@@ -446,7 +449,7 @@ export const HomePage: React.FC = () => {
               {isDriver ? 'Tree Equivalency' : 'Network Health'}
             </span>
             <p className="text-xl font-black text-voltix-primary">
-              {isDriver ? `${stats?.treesEquivalent || 3.0} 🌳` : '100% Online'}
+              {isDriver ? `${stats?.treesEquivalent ?? 0} 🌳` : '100% Online'}
             </p>
           </div>
         </div>
