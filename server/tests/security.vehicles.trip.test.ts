@@ -327,4 +327,15 @@ describe('Bug-fix regressions: Trip Planner, Reviews, Filters & Receipt Tariff',
     expect(vehiclesRes.body.vehicles[0].rangeKm).toBe(680);
     expect(vehiclesRes.body.vehicles[0].isPrimary).toBe(true);
   });
+
+  it('refuses to run without JWT_SECRET configured', async () => {
+    const { assertJwtSecret } = await import('../src/utils/jwt');
+    const prev = process.env.JWT_SECRET;
+    try {
+      delete process.env.JWT_SECRET;
+      expect(() => assertJwtSecret()).toThrow(/JWT_SECRET/);
+    } finally {
+      process.env.JWT_SECRET = prev;
+    }
+  });
 });

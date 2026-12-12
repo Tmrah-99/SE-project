@@ -1,8 +1,12 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
+import { assertJwtSecret } from './utils/jwt';
 import app from './app';
 import { prisma } from './config/prisma';
+
+// Fail fast if JWT_SECRET is missing or too short before accepting any traffic
+assertJwtSecret();
 
 const PORT = process.env.PORT || 5000;
 

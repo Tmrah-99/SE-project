@@ -9,7 +9,7 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       DATABASE_URL: 'file:./test.db',
-      JWT_SECRET: 'voltix-test-secret',
+      JWT_SECRET: 'solis-vitest-ephemeral-secret-32chars',
     },
   },
 });

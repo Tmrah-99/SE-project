@@ -96,20 +96,19 @@ cd server && npm test
 
 ## Public Deployment & Security Ready
 
-Solis is configured for public use with zero demo shortcuts:
+Solis is configured for public use with zero demo shortcuts and zero hardcoded credentials:
 - **No Demo Bypass:** Passwordless `/auth/demo/:role` endpoints, auto-demo sign-in, and sidebar demo role switchers have been removed. Visitors browse the Live Map, Stations, and Trip Planner as guests and sign in or create their own account to charge, save vehicles, or post reviews.
+- **Fail-Fast JWT Secret:** `JWT_SECRET` is read strictly from the environment with no hardcoded fallback; the server refuses to start if it is missing (or shorter than 32 characters in production).
+- **Strong Seed Credentials:** `npm run seed` reads optional `SEED_SUPERADMIN_PASSWORD`, `SEED_ADMIN_PASSWORD`, and `SEED_DRIVER_PASSWORD` from the environment, or generates cryptographically random strong passwords and prints them once to stdout — no default passwords are stored in code or documentation.
 - **Auth Protections:** Password hashing (`bcryptjs`), Zod validation, failed-login lockout policy, IP rate limiting on `/auth/login` and `/auth/register`, and JWT session expiration.
 - **HTTP Hardening:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `1 MB` JSON body cap, `x-powered-by` disabled, and configurable `CORS_ORIGIN`.
-- **Production Secrets:** Set a strong random `JWT_SECRET` (e.g. `openssl rand -hex 32`) and `CORS_ORIGIN` in `server/.env` (or your hosting provider's environment variables) before publishing.
 
-### Seeded Initial Accounts (for local setup — change passwords before going live)
-
-| Role | Email | Default Seed Password |
-| :--- | :--- | :--- |
-| **Super Admin** | `superadmin@voltix.io` | `password123` |
-| **Station Admin** | `admin.riyadh@voltix.io` | `password123` |
-| **Car Owner** | `fahad@tesla.io` | `password123` |
-| **Car Owner** | `sarah@porsche.io` | `password123` |
+### Required Production Environment Variables
+```bash
+# Generate a strong JWT secret (64 hex chars)
+openssl rand -hex 32
+```
+Set `JWT_SECRET` and `CORS_ORIGIN` in `server/.env` (or your hosting provider's secrets) before starting the server. Optionally set `SEED_SUPERADMIN_EMAIL` and `SEED_SUPERADMIN_PASSWORD` before running `npm run seed`.
 
 ---
 

@@ -113,13 +113,20 @@ const AppShell: React.FC = () => {
 };
 
 export const App: React.FC = () => {
-  const { initAuth } = useAuthStore();
-  const { fetchActiveSession } = useChargingStore();
+  const { initAuth, isAuthenticated, user } = useAuthStore();
+  const { fetchActiveSession, clearActiveSession } = useChargingStore();
 
   useEffect(() => {
-    initAuth();
-    fetchActiveSession();
+    void initAuth();
   }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && user?.role === 'USER') {
+      void fetchActiveSession();
+    } else if (!isAuthenticated) {
+      clearActiveSession();
+    }
+  }, [isAuthenticated, user?.id, user?.role]);
 
   return (
     <BrowserRouter>

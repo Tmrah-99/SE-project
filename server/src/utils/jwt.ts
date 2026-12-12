@@ -1,17 +1,26 @@
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { AuthUser } from '../types';
 
-const DEFAULT_DEV_SECRET = 'solis_local_dev_jwt_secret_change_in_production';
-const JWT_SECRET = process.env.JWT_SECRET || DEFAULT_DEV_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
-if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 24)) {
-  console.warn(
-    '⚠️  [Solis Security] Set a strong random JWT_SECRET (24+ chars) in your production environment!'
-  );
-}
+/**
+ * Resolve JWT_SECRET strictly from the environment — never fall back to a hardcoded string.
+ * Refuses to run if missing (or shorter than 32 chars in production).
+ */
+export const assertJwtSecret = (): string => {
+  const secret = process.env.JWT_SECRET?.trim();
+  const minLength = process.env.NODE_ENV === 'production' ? 32 : 16;
+
+  if (!secret || secret.length < minLength) {
+    throw new Error(
+      `FATAL: JWT_SECRET environment variable must be set and at least ${minLength} characters long.`
+    );
+  }
+  return secret;
+};
 
 export const generateToken = (user: AuthUser, expiresInMinutes?: number): string => {
+  const secret = assertJwtSecret();
   const options: SignOptions = {
     expiresIn: expiresInMinutes ? `${expiresInMinutes}m` : (JWT_EXPIRES_IN as any),
   };
@@ -23,11 +32,12 @@ export const generateToken = (user: AuthUser, expiresInMinutes?: number): string
       name: user.name,
       role: user.role,
     },
-    JWT_SECRET,
+    secret,
     options
   );
 };
 
 export const verifyToken = (token: string): AuthUser => {
-  return jwt.verify(token, JWT_SECRET) as AuthUser;
+  const secret = assertJwtSecret();
+  return jwt.verify(token, secret) as AuthUser;
 };

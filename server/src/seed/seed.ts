@@ -1,7 +1,21 @@
+import crypto from 'crypto';
+import dotenv from 'dotenv';
+dotenv.config();
+
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
+
+function resolveSeedPassword(envName: string): { password: string; generated: boolean } {
+  const fromEnv = process.env[envName]?.trim();
+  if (fromEnv && fromEnv.length >= 8) {
+    return { password: fromEnv, generated: false };
+  }
+  // Cryptographically random 16-char strong password guaranteed to include letters + digits
+  const token = crypto.randomBytes(12).toString('base64url');
+  return { password: `S1${token}`, generated: true };
+}
 
 async function main() {
   console.log('⚡ Starting Solis database seeding...');
@@ -17,15 +31,24 @@ async function main() {
   await prisma.station.deleteMany();
   await prisma.user.deleteMany();
 
-  const hashedPassword = await bcrypt.hash('password123', 10);
+  const superAdminCred = resolveSeedPassword('SEED_SUPERADMIN_PASSWORD');
+  const adminCred = resolveSeedPassword('SEED_ADMIN_PASSWORD');
+  const driverCred = resolveSeedPassword('SEED_DRIVER_PASSWORD');
+
+  const [superAdminHash, adminHash, driverHash] = await Promise.all([
+    bcrypt.hash(superAdminCred.password, 12),
+    bcrypt.hash(adminCred.password, 12),
+    bcrypt.hash(driverCred.password, 12),
+  ]);
 
   // 1. Seed Users
   console.log('👤 Creating users & roles...');
+  const superAdminEmail = process.env.SEED_SUPERADMIN_EMAIL?.trim() || 'superadmin@voltix.io';
   const superAdmin = await prisma.user.create({
     data: {
       name: 'Dr. Tariq Al-Mansoor',
-      email: 'superadmin@voltix.io',
-      password: hashedPassword,
+      email: superAdminEmail,
+      password: superAdminHash,
       role: 'SUPER_ADMIN',
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
     },
@@ -35,7 +58,7 @@ async function main() {
     data: {
       name: 'Khalid Al-Ghamdi',
       email: 'admin.riyadh@voltix.io',
-      password: hashedPassword,
+      password: adminHash,
       role: 'ADMIN',
       avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
     },
@@ -45,7 +68,7 @@ async function main() {
     data: {
       name: 'Mariam Al-Hashemi',
       email: 'admin.dubai@voltix.io',
-      password: hashedPassword,
+      password: adminHash,
       role: 'ADMIN',
       avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80',
     },
@@ -55,7 +78,7 @@ async function main() {
     data: {
       name: 'Fahad Al-Otaibi',
       email: 'fahad@tesla.io',
-      password: hashedPassword,
+      password: driverHash,
       role: 'USER',
       avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80',
       carModel: 'Tesla Model 3 Long Range',
@@ -69,7 +92,7 @@ async function main() {
     data: {
       name: 'Sarah Jenkins',
       email: 'sarah@porsche.io',
-      password: hashedPassword,
+      password: driverHash,
       role: 'USER',
       avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&q=80',
       carModel: 'Hyundai Ioniq 5 AWD',
@@ -869,10 +892,22 @@ async function main() {
   });
 
   console.log('✅ Solis database seed completed successfully!');
-  console.log('Credentials:');
-  console.log('  👑 Super Admin: superadmin@voltix.io / password123');
-  console.log('  🛠️ Admin:       admin.riyadh@voltix.io / password123');
-  console.log('  🚗 Car Owner:   fahad@tesla.io / password123');
+  console.log('Seeded accounts (store generated passwords securely — they are not saved in code):');
+  console.log(
+    `  Super Admin: ${superAdmin.email} / ${
+      superAdminCred.generated ? superAdminCred.password : '(from SEED_SUPERADMIN_PASSWORD)'
+    }`
+  );
+  console.log(
+    `  Admin:       admin.riyadh@voltix.io / ${
+      adminCred.generated ? adminCred.password : '(from SEED_ADMIN_PASSWORD)'
+    }`
+  );
+  console.log(
+    `  Driver:      fahad@tesla.io / ${
+      driverCred.generated ? driverCred.password : '(from SEED_DRIVER_PASSWORD)'
+    }`
+  );
 }
 
 main()
