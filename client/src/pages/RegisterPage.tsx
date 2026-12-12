@@ -2,33 +2,47 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { BrandMark } from '../components/layout/BrandMark';
-import { Lock, Mail, User, Car, ArrowRight } from 'lucide-react';
+import { Lock, Mail, User, Car, ArrowRight, ArrowLeft } from 'lucide-react';
+
+const EV_MODELS = [
+  { name: 'Tesla Model 3 Long Range', batteryKwh: 75, rangeKm: 495, connector: 'CCS2' },
+  { name: 'Porsche Taycan 4S', batteryKwh: 93.4, rangeKm: 450, connector: 'CCS2' },
+  { name: 'Lucid Air Grand Touring', batteryKwh: 112, rangeKm: 680, connector: 'CCS2' },
+  { name: 'Hyundai Ioniq 5 AWD', batteryKwh: 77.4, rangeKm: 430, connector: 'CCS2' },
+  { name: 'BMW i4 eDrive40', batteryKwh: 83.9, rangeKm: 520, connector: 'CCS2' },
+  { name: 'Mercedes-Benz EQS 450+', batteryKwh: 108.4, rangeKm: 640, connector: 'CCS2' },
+];
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
-  const { register, isLoading } = useAuthStore();
+  const { register } = useAuthStore();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [carModel, setCarModel] = useState('Tesla Model 3 Long Range');
+  const [carModel, setCarModel] = useState(EV_MODELS[0].name);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
     try {
+      const spec = EV_MODELS.find((m) => m.name === carModel) || EV_MODELS[0];
       const ok = await register({
         name,
         email,
         password,
-        carModel,
-        carBatteryKwh: 75,
-        carRangeKm: 495,
-        carConnector: 'CCS2',
+        carModel: spec.name,
+        carBatteryKwh: spec.batteryKwh,
+        carRangeKm: spec.rangeKm,
+        carConnector: spec.connector,
       });
       if (ok) navigate('/');
     } catch (err: any) {
       setError(err.message || 'Registration failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -36,12 +50,14 @@ export const RegisterPage: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center p-4 bg-voltix-bg">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2.5">
-          <BrandMark size="lg" className="mx-auto shadow-surface-sm" />
-          <h1 className="text-xl font-semibold text-voltix-text tracking-tight">
+          <Link to="/" className="inline-block">
+            <BrandMark size="lg" className="mx-auto shadow-surface-sm" />
+          </Link>
+          <h1 className="font-display text-xl font-bold text-voltix-text tracking-[-0.02em]">
             Join Solis
           </h1>
           <p className="text-xs text-voltix-muted">
-            Find nearby chargers and track your EV sessions.
+            Find nearby chargers, save your EV, and track your sessions.
           </p>
         </div>
 
@@ -59,9 +75,10 @@ export const RegisterPage: React.FC = () => {
               <input
                 type="text"
                 required
+                autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Fahad Al-Otaibi"
+                placeholder="Your full name"
                 className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text placeholder-voltix-dim focus:outline-none focus:bg-white focus:border-voltix-primary"
               />
             </div>
@@ -74,9 +91,10 @@ export const RegisterPage: React.FC = () => {
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="driver@tesla.io"
+                placeholder="you@example.com"
                 className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text placeholder-voltix-dim focus:outline-none focus:bg-white focus:border-voltix-primary"
               />
             </div>
@@ -90,6 +108,7 @@ export const RegisterPage: React.FC = () => {
                 type="password"
                 required
                 minLength={8}
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 8 characters"
@@ -110,22 +129,21 @@ export const RegisterPage: React.FC = () => {
                 onChange={(e) => setCarModel(e.target.value)}
                 className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text focus:outline-none focus:bg-white focus:border-voltix-primary"
               >
-                <option value="Tesla Model 3 Long Range">Tesla Model 3 Long Range</option>
-                <option value="Porsche Taycan 4S">Porsche Taycan 4S</option>
-                <option value="Lucid Air Grand Touring">Lucid Air Grand Touring</option>
-                <option value="Hyundai Ioniq 5 AWD">Hyundai Ioniq 5 AWD</option>
-                <option value="BMW i4 eDrive40">BMW i4 eDrive40</option>
-                <option value="Mercedes-Benz EQS 450+">Mercedes-Benz EQS 450+</option>
+                {EV_MODELS.map((m) => (
+                  <option key={m.name} value={m.name}>
+                    {m.name} ({m.rangeKm} km)
+                  </option>
+                ))}
               </select>
             </div>
           </label>
 
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={submitting}
             className="w-full py-2.5 rounded-lg bg-voltix-primary hover:bg-voltix-primaryHover text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
           >
-            <span>{isLoading ? 'Creating account...' : 'Create account'}</span>
+            <span>{submitting ? 'Creating account...' : 'Create account'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
@@ -136,6 +154,16 @@ export const RegisterPage: React.FC = () => {
             </Link>
           </p>
         </form>
+
+        <div className="text-center">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-voltix-muted hover:text-voltix-primary transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Live Map</span>
+          </Link>
+        </div>
       </div>
     </div>
   );

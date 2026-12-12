@@ -294,4 +294,37 @@ describe('Bug-fix regressions: Trip Planner, Reviews, Filters & Receipt Tariff',
       .set('Authorization', admin.token);
     expect(delRev.status).toBe(200);
   });
+
+  it('blocks removed demo login endpoints, sets security headers, and auto-provisions primary vehicle on registration', async () => {
+    for (const role of ['superadmin', 'admin', 'user']) {
+      const demoRes = await request(app).get(`/api/v1/auth/demo/${role}`);
+      expect(demoRes.status).toBe(404);
+    }
+
+    const health = await request(app).get('/api/health');
+    expect(health.status).toBe(200);
+    expect(health.headers['x-content-type-options']).toBe('nosniff');
+    expect(health.headers['x-frame-options']).toBe('DENY');
+    expect(health.headers['x-powered-by']).toBeUndefined();
+
+    const reg = await request(app).post('/api/v1/auth/register').send({
+      name: 'Public Driver',
+      email: 'public.driver@example.com',
+      password: 'Password123',
+      carModel: 'Lucid Air Grand Touring',
+      carBatteryKwh: 112,
+      carRangeKm: 680,
+      carConnector: 'CCS2',
+    });
+    expect(reg.status).toBe(201);
+
+    const vehiclesRes = await request(app)
+      .get('/api/v1/vehicles')
+      .set('Authorization', `Bearer ${reg.body.token}`);
+    expect(vehiclesRes.status).toBe(200);
+    expect(vehiclesRes.body.vehicles.length).toBe(1);
+    expect(vehiclesRes.body.vehicles[0].make).toBe('Lucid');
+    expect(vehiclesRes.body.vehicles[0].rangeKm).toBe(680);
+    expect(vehiclesRes.body.vehicles[0].isPrimary).toBe(true);
+  });
 });

@@ -51,6 +51,22 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
       },
     });
 
+    // Provision the driver's initial primary EV in My Garage so the sidebar "Your car" card works immediately
+    const rawCar = (user.carModel || 'Tesla Model 3 Long Range').trim();
+    const [makePart, ...modelParts] = rawCar.split(' ');
+    await prisma.vehicle.create({
+      data: {
+        userId: user.id,
+        make: makePart || 'EV',
+        model: modelParts.join(' ') || rawCar,
+        licensePlate: 'UNSET',
+        batteryKwh: user.carBatteryKwh ?? 75,
+        rangeKm: user.carRangeKm ?? 480,
+        connectorType: user.carConnector || 'CCS2',
+        isPrimary: true,
+      },
+    });
+
     const token = generateToken(
       {
         id: user.id,
@@ -188,57 +204,6 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
     return res.json({
       success: true,
       message: 'Login successful!',
-      token,
-      sessionTimeoutMins: settings.sessionTimeoutMins,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        carModel: user.carModel,
-        carBatteryKwh: user.carBatteryKwh,
-        carRangeKm: user.carRangeKm,
-        carConnector: user.carConnector,
-      },
-    });
-  } catch (err) {
-    next(err);
-  }
-};
-
-export const demoLogin = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const { role } = req.params; // 'superadmin' | 'admin' | 'user'
-
-    let targetRole = 'USER';
-    if (role === 'superadmin') targetRole = 'SUPER_ADMIN';
-    else if (role === 'admin') targetRole = 'ADMIN';
-
-    const user = await prisma.user.findFirst({
-      where: { role: targetRole, isActive: true },
-    });
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: `No active demo account found for role ${targetRole}. Please run seed first.`,
-      });
-    }
-
-    const settings = await getOrCreateSystemSettings();
-    const token = generateToken(
-      {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role as any,
-      },
-      settings.sessionTimeoutMins
-    );
-
-    return res.json({
-      success: true,
-      message: `Signed in as Demo ${user.role}!`,
       token,
       sessionTimeoutMins: settings.sessionTimeoutMins,
       user: {

@@ -8,7 +8,7 @@ const PORT = process.env.PORT || 5000;
 
 // Start Server
 const server = app.listen(PORT, () => {
-  console.log(`⚡ Voltix EV Platform Server running on port ${PORT}`);
+  console.log(`⚡ Solis EV Platform Server running on port ${PORT}`);
   console.log(`🔌 Health check available at http://localhost:${PORT}/api/health`);
   console.log(`🚀 API mounted at http://localhost:${PORT}/api/v1`);
 });

@@ -8,12 +8,9 @@ import {
   ShieldCheck,
   Building2,
   LogOut,
-  ChevronUp,
   ChevronRight,
   Menu,
   X,
-  User as UserIcon,
-  Check,
   Plug,
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
@@ -32,14 +29,15 @@ const formatConnectorLabel = (type: ConnectorType | string) => {
 export const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout, demoLogin } = useAuthStore();
-  const { activeSession, openChargingModal, clearActiveSession, fetchActiveSession } = useChargingStore();
+  const { user, isAuthenticated, logout } = useAuthStore();
+  const { activeSession, openChargingModal, clearActiveSession } = useChargingStore();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [primaryCar, setPrimaryCar] = useState<Vehicle | null>(null);
   const [loadingCar, setLoadingCar] = useState(false);
 
   const isDriver = user?.role === 'USER';
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
 
   useEffect(() => {
     if (!isAuthenticated || !isDriver || !user?.id) {
@@ -66,21 +64,6 @@ export const Navbar: React.FC = () => {
     };
   }, [isAuthenticated, isDriver, user?.id, location.pathname]);
 
-  const handleRoleSwitch = async (role: 'superadmin' | 'admin' | 'user') => {
-    setRoleMenuOpen(false);
-    setMobileOpen(false);
-    clearActiveSession();
-    await demoLogin(role);
-    if (role === 'user') {
-      void fetchActiveSession();
-      navigate('/');
-    } else if (role === 'superadmin') {
-      navigate('/super-admin');
-    } else {
-      navigate('/admin');
-    }
-  };
-
   const handleLogout = async () => {
     clearActiveSession();
     setMobileOpen(false);
@@ -88,13 +71,10 @@ export const Navbar: React.FC = () => {
     navigate('/login');
   };
 
-  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
-  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
-
   const primaryLinks = [
     { name: 'Live Map', path: '/', match: ['/', '/explore'], icon: MapPin, show: true },
     { name: 'Stations', path: '/stations', match: ['/stations'], icon: List, show: true },
-    { name: 'Trip Planner', path: '/trip-planner', match: ['/trip-planner'], icon: Navigation2, show: isDriver },
+    { name: 'Trip Planner', path: '/trip-planner', match: ['/trip-planner'], icon: Navigation2, show: !isAdmin },
     { name: 'My Garage', path: '/eco-impact', match: ['/eco-impact'], icon: Car, show: isDriver },
   ].filter((l) => l.show);
 
@@ -184,7 +164,7 @@ export const Navbar: React.FC = () => {
         )}
       </nav>
 
-      {/* Compact "Your car" card (drivers) */}
+      {/* Compact "Your car" card (signed-in drivers) */}
       {isAuthenticated && isDriver && (
         <div className="px-3 pb-3">
           {primaryCar ? (
@@ -243,7 +223,7 @@ export const Navbar: React.FC = () => {
         </div>
       )}
 
-      {/* Bottom Utility Section */}
+      {/* Bottom Account Section */}
       <div className="p-3 border-t border-[#DCE7E0] space-y-2">
         {activeSession && (
           <button
@@ -262,69 +242,30 @@ export const Navbar: React.FC = () => {
           </button>
         )}
 
-        {/* Role switcher (tucked neatly at bottom) */}
-        <div className="relative">
-          {roleMenuOpen && (
-            <div className="absolute bottom-full left-0 right-0 mb-1.5 bg-white border border-[#D4E2DA] rounded-xl shadow-surface-md p-1.5 z-50">
-              <p className="px-2.5 py-1 text-[11px] font-medium text-[#4A6359]">Switch demo role</p>
-              {[
-                { key: 'user' as const, role: 'USER', label: 'Car Owner', icon: UserIcon },
-                { key: 'admin' as const, role: 'ADMIN', label: 'Station Admin', icon: Building2 },
-                { key: 'superadmin' as const, role: 'SUPER_ADMIN', label: 'Super Admin', icon: ShieldCheck },
-              ].map((opt) => {
-                const Icon = opt.icon;
-                const selected = user?.role === opt.role;
-                return (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => handleRoleSwitch(opt.key)}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                      selected
-                        ? 'bg-[#E1F3EA] text-[#095C3D] font-semibold'
-                        : 'text-voltix-text hover:bg-[#F2F7F4]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Icon className="w-3.5 h-3.5" />
-                      <span>{opt.label}</span>
-                    </span>
-                    {selected && <Check className="w-3.5 h-3.5" />}
-                  </button>
-                );
-              })}
+        {isAuthenticated ? (
+          <div className="flex items-center gap-1.5">
+            <div className="flex-1 min-w-0 flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-white border border-[#D6E3DC]">
+              <div className="w-7 h-7 rounded-full bg-voltix-primary text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-voltix-text truncate">{user?.name}</p>
+                <p className="text-[11px] text-[#4E675D] truncate">{roleLabel}</p>
+              </div>
             </div>
-          )}
 
-          {isAuthenticated ? (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setRoleMenuOpen((v) => !v)}
-                className="flex-1 min-w-0 flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-white border border-[#D6E3DC] hover:border-[#0D7A52]/50 transition-colors text-left"
-                title="Switch demo persona"
-              >
-                <div className="w-7 h-7 rounded-full bg-voltix-primary text-white text-xs font-semibold flex items-center justify-center shrink-0">
-                  {user?.name?.charAt(0) || 'U'}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-voltix-text truncate">{user?.name}</p>
-                  <p className="text-[11px] text-[#4E675D] truncate">{roleLabel}</p>
-                </div>
-                <ChevronUp className={`w-3.5 h-3.5 text-[#526D62] shrink-0 transition-transform ${roleMenuOpen ? '' : 'rotate-180'}`} />
-              </button>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Sign out"
-                aria-label="Sign out"
-                className="p-2 rounded-lg bg-white border border-[#D6E3DC] text-[#4A6359] hover:text-voltix-danger hover:border-rose-200 transition-colors shrink-0"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="p-2 rounded-lg bg-white border border-[#D6E3DC] text-[#4A6359] hover:text-voltix-danger hover:border-rose-200 transition-colors shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
             <Link
               to="/login"
               onClick={() => setMobileOpen(false)}
@@ -332,8 +273,15 @@ export const Navbar: React.FC = () => {
             >
               Sign in
             </Link>
-          )}
-        </div>
+            <Link
+              to="/register"
+              onClick={() => setMobileOpen(false)}
+              className="w-full py-2 rounded-lg bg-white border border-[#D4E3DA] hover:border-[#0D7A52]/50 text-[#095C3D] text-xs font-semibold flex items-center justify-center transition-colors"
+            >
+              Create account
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -356,6 +304,14 @@ export const Navbar: React.FC = () => {
             >
               {Math.round(activeSession.currentSoc)}%
             </button>
+          )}
+          {!isAuthenticated && (
+            <Link
+              to="/login"
+              className="px-3 py-1.5 rounded-lg bg-voltix-primary hover:bg-voltix-primaryHover text-white text-xs font-semibold transition-colors"
+            >
+              Sign in
+            </Link>
           )}
           <button
             type="button"

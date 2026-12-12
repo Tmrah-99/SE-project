@@ -94,16 +94,22 @@ cd server && npm test
 
 ---
 
-## Pre-Seeded Demo Accounts
+## Public Deployment & Security Ready
 
-Use the **Role Switcher** at the bottom of the left sidebar (or quick-demo buttons on `/login`) to switch roles instantly:
+Solis is configured for public use with zero demo shortcuts:
+- **No Demo Bypass:** Passwordless `/auth/demo/:role` endpoints, auto-demo sign-in, and sidebar demo role switchers have been removed. Visitors browse the Live Map, Stations, and Trip Planner as guests and sign in or create their own account to charge, save vehicles, or post reviews.
+- **Auth Protections:** Password hashing (`bcryptjs`), Zod validation, failed-login lockout policy, IP rate limiting on `/auth/login` and `/auth/register`, and JWT session expiration.
+- **HTTP Hardening:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `1 MB` JSON body cap, `x-powered-by` disabled, and configurable `CORS_ORIGIN`.
+- **Production Secrets:** Set a strong random `JWT_SECRET` (e.g. `openssl rand -hex 32`) and `CORS_ORIGIN` in `server/.env` (or your hosting provider's environment variables) before publishing.
 
-| Role | Email | Password | Seeded Primary Vehicle |
-| :--- | :--- | :--- | :--- |
-| **Super Admin** | `superadmin@voltix.io` | `password123` | Lucid Air Sapphire (118 kWh) |
-| **Station Admin** | `admin.riyadh@voltix.io` | `password123` | Porsche Taycan GTS (93.4 kWh) |
-| **Car Owner** | `fahad@tesla.io` | `password123` | Tesla Model 3 Long Range (75 kWh · 495 km · CCS2) |
-| **Car Owner** | `sarah@porsche.io` | `password123` | Hyundai Ioniq 5 AWD (77.4 kWh) |
+### Seeded Initial Accounts (for local setup — change passwords before going live)
+
+| Role | Email | Default Seed Password |
+| :--- | :--- | :--- |
+| **Super Admin** | `superadmin@voltix.io` | `password123` |
+| **Station Admin** | `admin.riyadh@voltix.io` | `password123` |
+| **Car Owner** | `fahad@tesla.io` | `password123` |
+| **Car Owner** | `sarah@porsche.io` | `password123` |
 
 ---
 
@@ -148,7 +154,7 @@ SE-project/
 ## Core API Endpoints (`/api/v1`)
 
 ### Auth & Security (`/auth`)
-- `POST /register` · `POST /login` (with failed-attempt lockout) · `POST /logout` · `GET /demo/:role`
+- `POST /register` · `POST /login` (rate-limited + failed-attempt lockout) · `POST /logout`
 - `GET /profile` · `PUT /profile`
 
 ### Driver Vehicles (`/vehicles`)

@@ -271,7 +271,9 @@ export const StationDetailModal: React.FC<StationDetailModalProps> = ({
                   : isOutOfService
                   ? 'Out of service'
                   : conn.availableCount > 0
-                  ? 'Plug in'
+                  ? isAuthenticated
+                    ? 'Plug in'
+                    : 'Sign in to charge'
                   : 'Occupied';
 
                 return (

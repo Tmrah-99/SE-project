@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
+import { useChargingStore } from '../store/chargingStore';
 import { BrandMark } from '../components/layout/BrandMark';
-import { Lock, Mail, ArrowRight, ShieldCheck, Building2, User } from 'lucide-react';
+import { Lock, Mail, ArrowRight, ArrowLeft } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { login, demoLogin } = useAuthStore();
+  const { login } = useAuthStore();
+  const { fetchActiveSession } = useChargingStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -20,29 +22,17 @@ export const LoginPage: React.FC = () => {
       const ok = await login(email, password);
       if (ok) {
         const currentUser = useAuthStore.getState().user;
-        if (currentUser?.role === 'SUPER_ADMIN') navigate('/super-admin');
-        else if (currentUser?.role === 'ADMIN') navigate('/admin');
-        else navigate('/');
+        if (currentUser?.role === 'SUPER_ADMIN') {
+          navigate('/super-admin');
+        } else if (currentUser?.role === 'ADMIN') {
+          navigate('/admin');
+        } else {
+          void fetchActiveSession();
+          navigate('/');
+        }
       }
     } catch (err: any) {
-      setError(err.message || 'Login failed');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDemo = async (role: 'superadmin' | 'admin' | 'user') => {
-    setError('');
-    setSubmitting(true);
-    try {
-      const ok = await demoLogin(role);
-      if (ok) {
-        if (role === 'superadmin') navigate('/super-admin');
-        else if (role === 'admin') navigate('/admin');
-        else navigate('/');
-      }
-    } catch (err: any) {
-      setError(err.message || 'Demo login failed');
+      setError(err.message || 'Sign in failed. Please check your credentials.');
     } finally {
       setSubmitting(false);
     }
@@ -52,12 +42,14 @@ export const LoginPage: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center p-4 bg-voltix-bg">
       <div className="w-full max-w-sm space-y-6">
         <div className="text-center space-y-2.5">
-          <BrandMark size="lg" className="mx-auto shadow-surface-sm" />
-          <h1 className="text-xl font-semibold text-voltix-text tracking-tight">
+          <Link to="/" className="inline-block">
+            <BrandMark size="lg" className="mx-auto shadow-surface-sm" />
+          </Link>
+          <h1 className="font-display text-xl font-bold text-voltix-text tracking-[-0.02em]">
             Sign in to Solis
           </h1>
           <p className="text-xs text-voltix-muted">
-            Access charging stations, garage records, and station controls.
+            Access live charging sessions, garage records, and station controls.
           </p>
         </div>
 
@@ -75,9 +67,10 @@ export const LoginPage: React.FC = () => {
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="fahad@tesla.io"
+                placeholder="you@example.com"
                 className="w-full pl-9 pr-3.5 py-2 rounded-lg bg-voltix-bg border border-voltix-border text-xs text-voltix-text placeholder-voltix-dim focus:outline-none focus:bg-white focus:border-voltix-primary"
               />
             </div>
@@ -90,6 +83,7 @@ export const LoginPage: React.FC = () => {
               <input
                 type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
@@ -115,37 +109,14 @@ export const LoginPage: React.FC = () => {
           </p>
         </form>
 
-        {/* Demo role quick access */}
-        <div className="p-4 rounded-2xl bg-voltix-surface border border-voltix-border space-y-2.5">
-          <p className="text-[11px] font-medium text-voltix-muted text-center">
-            Quick demo access
-          </p>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleDemo('user')}
-              className="py-2 px-2 rounded-lg bg-white border border-voltix-border hover:border-voltix-primary text-voltix-text text-xs font-medium flex flex-col items-center gap-1 transition-colors"
-            >
-              <User className="w-4 h-4 text-voltix-primary" />
-              <span>Driver</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemo('admin')}
-              className="py-2 px-2 rounded-lg bg-white border border-voltix-border hover:border-voltix-primary text-voltix-text text-xs font-medium flex flex-col items-center gap-1 transition-colors"
-            >
-              <Building2 className="w-4 h-4 text-voltix-primary" />
-              <span>Admin</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDemo('superadmin')}
-              className="py-2 px-2 rounded-lg bg-white border border-voltix-border hover:border-voltix-primary text-voltix-text text-xs font-medium flex flex-col items-center gap-1 transition-colors"
-            >
-              <ShieldCheck className="w-4 h-4 text-voltix-primary" />
-              <span>Super Admin</span>
-            </button>
-          </div>
+        <div className="text-center">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-voltix-muted hover:text-voltix-primary transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Live Map</span>
+          </Link>
         </div>
       </div>
     </div>

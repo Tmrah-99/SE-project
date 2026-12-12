@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Search, Compass, Zap, Map as MapIcon, List } from 'lucide-react';
 import { StationMap } from '../components/map/StationMap';
 import { StationCard } from '../components/station/StationCard';
@@ -10,7 +11,8 @@ import api from '../services/api';
 import { Station, Connector } from '../types';
 
 export const HomePage: React.FC = () => {
-  const { user } = useAuthStore();
+  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuthStore();
   const { openChargingModal } = useChargingStore();
 
   const [stations, setStations] = useState<Station[]>([]);
@@ -91,6 +93,10 @@ export const HomePage: React.FC = () => {
 
   const handleStartCharging = (station: Station, connector: Connector) => {
     setDetailStation(null);
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
     void openChargingModal(station, connector);
   };
 
@@ -114,6 +120,10 @@ export const HomePage: React.FC = () => {
 
   const handleQuickCharge = useCallback(
     (station: Station) => {
+      if (!isAuthenticated) {
+        navigate('/login');
+        return;
+      }
       const availableConn =
         station.connectors?.find((c) => c.status !== 'OUT_OF_SERVICE' && c.availableCount > 0) ||
         station.connectors?.[0];
@@ -121,7 +131,7 @@ export const HomePage: React.FC = () => {
       setDetailStation(null);
       void openChargingModal(station, availableConn);
     },
-    [openChargingModal],
+    [isAuthenticated, navigate, openChargingModal],
   );
 
   return (

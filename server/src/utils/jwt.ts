@@ -1,8 +1,15 @@
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { AuthUser } from '../types';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'voltix_ultra_secure_jwt_token_secret_key_2026_super_charged';
+const DEFAULT_DEV_SECRET = 'solis_local_dev_jwt_secret_change_in_production';
+const JWT_SECRET = process.env.JWT_SECRET || DEFAULT_DEV_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+
+if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 24)) {
+  console.warn(
+    '⚠️  [Solis Security] Set a strong random JWT_SECRET (24+ chars) in your production environment!'
+  );
+}
 
 export const generateToken = (user: AuthUser, expiresInMinutes?: number): string => {
   const options: SignOptions = {

@@ -73,16 +73,9 @@ const AppShell: React.FC = () => {
           <Route path="/" element={<HomePage />} />
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/stations" element={<StationsListPage />} />
+          <Route path="/trip-planner" element={<TripPlannerPage />} />
 
           {/* Driver Routes */}
-          <Route
-            path="/trip-planner"
-            element={
-              <ProtectedRoute allowedRoles={['USER']}>
-                <TripPlannerPage />
-              </ProtectedRoute>
-            }
-          />
           <Route
             path="/eco-impact"
             element={

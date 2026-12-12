@@ -6,21 +6,43 @@ import apiRoutes from './routes';
 import { errorHandler } from './middleware/error.middleware';
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
-// Middleware
+// Security Headers
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
+  next();
+});
+
+// Configurable CORS (supports comma-separated CORS_ORIGIN / CLIENT_URL; reflects origin cleanly)
+const allowedOrigins = (process.env.CORS_ORIGIN || process.env.CLIENT_URL || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: '*',
+    origin: (origin, callback) => {
+      // Allow same-origin requests, server-to-server requests, or local dev when no explicit allowlist is set
+      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin not allowed by CORS'));
+    },
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
 // Health Check
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    service: 'Voltix EV Charging Platform API',
+    service: 'Solis EV Charging Platform API',
     version: '1.0.0',
     timestamp: new Date().toISOString(),
   });

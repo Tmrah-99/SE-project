@@ -20,12 +20,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Clear token if invalid
-      if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
-        // Only remove if expired token error
-        console.warn('Unauthorized request, token may be expired.');
-      }
+    const reqUrl: string = error.config?.url || '';
+    const isAuthAttempt = reqUrl.includes('/auth/login') || reqUrl.includes('/auth/register');
+    if (error.response?.status === 401 && !isAuthAttempt) {
+      localStorage.removeItem('voltix_token');
     }
     return Promise.reject(error);
   }
