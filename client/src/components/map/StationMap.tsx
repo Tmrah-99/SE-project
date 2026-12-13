@@ -33,12 +33,23 @@ const MapController: React.FC<{
 
   useEffect(() => {
     const container = map.getContainer();
-    if (typeof ResizeObserver === 'undefined' || !container) return;
-    const ro = new ResizeObserver(() => {
-      map.invalidateSize();
-    });
+    const invalidate = () => map.invalidateSize();
+    // Ensure Leaflet measures real dimensions right after mobile layout/orientation settles
+    const t = window.setTimeout(invalidate, 150);
+    window.addEventListener('orientationchange', invalidate);
+    if (typeof ResizeObserver === 'undefined' || !container) {
+      return () => {
+        window.clearTimeout(t);
+        window.removeEventListener('orientationchange', invalidate);
+      };
+    }
+    const ro = new ResizeObserver(invalidate);
     ro.observe(container);
-    return () => ro.disconnect();
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('orientationchange', invalidate);
+      ro.disconnect();
+    };
   }, [map]);
 
   useEffect(() => {
@@ -385,7 +396,7 @@ export const StationMap: React.FC<StationMapProps> = ({
         zoom={zoom}
         scrollWheelZoom={true}
         className="w-full h-full z-10"
-        style={{ background: '#EEF1EC' }}
+        style={{ width: '100%', height: '100%', background: '#EEF1EC' }}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

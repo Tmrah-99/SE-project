@@ -59,13 +59,17 @@ const AppShell: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-voltix-bg text-voltix-text flex flex-col md:flex-row">
+    <div
+      className={`${
+        isMapFullBleed ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'
+      } bg-voltix-bg text-voltix-text flex flex-col md:flex-row`}
+    >
       <Navbar />
 
       <main
         className={`flex-1 min-w-0 ${
           isMapFullBleed
-            ? 'h-[calc(100vh-3.5rem)] md:h-screen overflow-hidden'
+            ? 'min-h-0 h-full overflow-hidden'
             : 'px-4 sm:px-8 lg:px-10 py-6 lg:py-8 max-w-[1280px] w-full'
         }`}
       >

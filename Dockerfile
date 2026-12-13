@@ -32,7 +32,6 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=5000
 ENV DATABASE_URL="file:/app/data/dev.db"
-ENV JWT_SECRET="voltix_ultra_secure_jwt_token_secret_key_2026_super_charged"
 ENV JWT_EXPIRES_IN="7d"
 
 # Install OpenSSL for Prisma engine compatibility on Alpine
